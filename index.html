@@ -244,6 +244,15 @@
                 <button id="scope-all-me" onclick="setScopePreset('ALL_ME')" class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition-all">
                     Med Error ทั้งหมด
                 </button>
+                <button id="scope-cpm-all" onclick="setScopePreset('CPM_ALL')" class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition-all">
+                    รหัส CPM ทั้งหมด
+                </button>
+                <button id="scope-cpm-opd" onclick="setScopePreset('CPM_OPD')" class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition-all">
+                    CPM OPD
+                </button>
+                <button id="scope-cpm-ipd" onclick="setScopePreset('CPM_IPD')" class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition-all">
+                    CPM IPD
+                </button>
                 <button id="scope-raw-all" onclick="setScopePreset('RAW_ALL')" class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition-all">
                     ทุกอุบัติการณ์ในไฟล์
                 </button>
@@ -1197,6 +1206,11 @@
             return 'Guideline/RDU';
         }
 
+        function checkIsCPM(item) {
+            const topic = String(item.topicCode || '').trim().toUpperCase();
+            return /^CPM\d+/i.test(topic) || topic.includes('CPM');
+        }
+
         function checkIsMedError(item) {
             const combined = `${item.topicCode || ''} ${item.errorType || ''} ${item.detail || ''} ${item.summary || ''}`.toLowerCase();
             if (combined.includes('cpm1') || combined.includes('cpm2') || combined.includes('cpm3') || combined.includes('cpm4') || combined.includes('medication') || combined.includes('ยา')) return true;
@@ -1348,8 +1362,8 @@
         // --- 4. FILTERING & KPI & PRIORITY CARDS ---
         function setScopePreset(preset) {
             scopePreset = preset;
-            const btns = ['OPD_ME', 'IPD_ME', 'ALL_ME', 'RAW_ALL'];
-            const ids = ['scope-opd-me', 'scope-ipd-me', 'scope-all-me', 'scope-raw-all'];
+            const btns = ['OPD_ME', 'IPD_ME', 'ALL_ME', 'CPM_ALL', 'CPM_OPD', 'CPM_IPD', 'RAW_ALL'];
+            const ids = ['scope-opd-me', 'scope-ipd-me', 'scope-all-me', 'scope-cpm-all', 'scope-cpm-opd', 'scope-cpm-ipd', 'scope-raw-all'];
             btns.forEach((p, idx) => {
                 const el = document.getElementById(ids[idx]);
                 if (!el) return;
@@ -1357,8 +1371,8 @@
                     ? 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-medical-700 shadow-sm transition-all'
                     : 'px-3 py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition-all';
             });
-            if (preset === 'OPD_ME') document.getElementById('filter-location-type').value = 'OPD_ONLY';
-            else if (preset === 'IPD_ME') document.getElementById('filter-location-type').value = 'IPD_ONLY';
+            if (preset === 'OPD_ME' || preset === 'CPM_OPD') document.getElementById('filter-location-type').value = 'OPD_ONLY';
+            else if (preset === 'IPD_ME' || preset === 'CPM_IPD') document.getElementById('filter-location-type').value = 'IPD_ONLY';
             else document.getElementById('filter-location-type').value = 'ALL';
             applyFilters();
         }
@@ -1412,6 +1426,9 @@
                 if (scopePreset === 'OPD_ME' && (!checkIsMedError(d) || checkIsIPD(d))) return false;
                 if (scopePreset === 'IPD_ME' && (!checkIsMedError(d) || !checkIsIPD(d))) return false;
                 if (scopePreset === 'ALL_ME' && !checkIsMedError(d)) return false;
+                if (scopePreset === 'CPM_ALL' && !checkIsCPM(d)) return false;
+                if (scopePreset === 'CPM_OPD' && (!checkIsCPM(d) || checkIsIPD(d))) return false;
+                if (scopePreset === 'CPM_IPD' && (!checkIsCPM(d) || !checkIsIPD(d))) return false;
 
                 if (locType === 'OPD_ONLY' && checkIsIPD(d)) return false;
                 if (locType === 'IPD_ONLY' && !checkIsIPD(d)) return false;
