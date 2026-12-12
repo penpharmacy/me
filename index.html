@@ -124,7 +124,11 @@ html.viewer-mode [onclick^="exportPivotTableExcel"],
 html.viewer-mode [onclick^="undo"] { display: none !important; }
 
 /* ตัวกรองยังใช้งานได้ในหน้าที่เปิดจากลิงก์ */
-html.viewer-mode #dashboard-workspace > #clinical-filters { display: block !important; }
+html.viewer-mode.viewer-show-filters #dashboard-workspace > #clinical-filters { display: block !important; }
+@media print {
+  html.viewer-mode #btn-toggle-incident-log,
+  html.viewer-mode #incident-log-card:has(#incident-log-section.hidden) { display: none !important; }
+}
 
 /* จัดหน้าที่เปิดจากลิงก์: เต็มความกว้างจอ ไม่เว้นแถวว่าง */
 html.viewer-mode #dashboard-workspace,
@@ -156,6 +160,7 @@ html.viewer-mode #dashboard-workspace { max-width: 80rem; padding-top: 1.25rem; 
 #viewer-masthead h1 { font-size: 1.5rem; font-weight: 800; color: #0c4a6e; line-height: 1.3; }
 #viewer-masthead p { color: #475569; font-size: .9rem; margin-top: 2px; }
 .vm-meta { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .75rem; }
+.vm-meta:empty, .vm-meta:has(> [hidden]:only-child) { display: none; }
 .vm-meta span { font-size: .72rem; font-weight: 600; background: #f0f9ff; color: #075985; border: 1px solid #bae6fd; border-radius: 999px; padding: 2px 10px; }
 
 /* ลิ้นชักรายละเอียดด้านข้าง (ไม่ต้องเลื่อนหน้าลงไปดู) */
@@ -215,7 +220,7 @@ body > header .shrink-0.flex-wrap,
   html.viewer-mode body { background: #fff !important; }
   html.viewer-mode #viewer-header,
   html.viewer-mode .viewer-drawer,
-  html.viewer-mode #dashboard-workspace > #clinical-filters,
+  html.viewer-mode.viewer-show-filters #dashboard-workspace > #clinical-filters,
   #viewer-loading { display: none !important; }
   html.viewer-mode #dashboard-workspace { max-width: none !important; padding: 0 !important; }
   html.viewer-mode [id^="widget-"], html.viewer-mode #viewer-masthead { break-inside: avoid; page-break-inside: avoid; }
@@ -241,6 +246,7 @@ body > header .shrink-0.flex-wrap,
         <div class="vh-inner">
             <div class="vh-brand"><i data-lucide="file-text" style="width:18px;height:18px"></i><span>รายงานสรุปสำหรับผู้บริหาร</span><span class="vh-badge">อ่านอย่างเดียว</span></div>
             <div class="vh-actions">
+                <button type="button" id="btn-viewer-filters" onclick="toggleViewerFilters()" aria-expanded="false" aria-controls="clinical-filters"><i data-lucide="filter"></i><span>แสดงตัวกรอง</span></button>
                 <button type="button" onclick="viewerPrint()"><i data-lucide="printer"></i><span>พิมพ์</span></button>
                 <button type="button" onclick="viewerDownloadData()"><i data-lucide="download"></i><span>ดาวน์โหลดข้อมูล</span></button>
                 <button type="button" onclick="viewerSaveImage(event)"><i data-lucide="image-down"></i><span>เซฟภาพ</span></button>
@@ -3172,7 +3178,15 @@ create policy "Public insert access" on public.me_published_reports for insert w
                             datalabels: { anchor: 'end', align: 'top', color: '#312e81', font: { weight: 'bold', size: 10 } }
                         },
                         scales: {
-                            x: { title: { display: true, text: 'วัน/เดือน/ปี (DD/MM/YYYY)', font: { size: 11, weight: 'bold' } } },
+                            x: {
+                                title: { display: true, text: 'วันที่', font: { size: 11, weight: 'bold' } },
+                                ticks: {
+                                    callback: function (value) {
+                                        const label = String(this.getLabelForValue(value));
+                                        return /^\d{2}\//.test(label) ? String(Number(label.slice(0, 2))) : label;
+                                    }
+                                }
+                            },
                             y: { beginAtZero: true, grace: '15%' }
                         }
                     }
@@ -8559,6 +8573,23 @@ create policy "Public insert access" on public.me_published_reports for insert w
             });
         }
 
+        // ข้อความขอบเขตอัตโนมัติ: อ้างอิงจากข้อมูลชุดจริง ส่วนข้อความที่พิมพ์เองจะไม่ถูกแก้
+        const AUTO_SUBTITLE = /^ขอบเขต:\s*\S+\s*•\s*ข้อมูล\s*\d+\s*รายการ$/;
+
+        function buildScopeSubtitle(rows, preset) {
+            const ipd = rows.filter(checkIsIPD).length;
+            const side = ipd === rows.length ? 'IPD' : ipd === 0 ? 'OPD' : 'ALL';
+            let scope = preset || 'RAW_ALL';
+            if (scope.startsWith('CPM')) scope = `CPM_${side}`;
+            else if (side !== 'ALL') scope = `${side}_ME`;
+            return `ขอบเขต: ${scope} • ข้อมูล ${rows.length} รายการ`;
+        }
+
+        function fixAutoSubtitle(text) {
+            const t = String(text || '').trim();
+            return (AUTO_SUBTITLE.test(t) && rawData.length) ? buildScopeSubtitle(rawData, scopePreset) : t;
+        }
+
         function openSupabaseSaveModal() {
             if (filteredData.length === 0) {
                 showToast('กรุณาอัปโหลดไฟล์และเลือกข้อมูลก่อนบันทึก');
@@ -8574,8 +8605,8 @@ create policy "Public insert access" on public.me_published_reports for insert w
             if (titleEl && !titleEl.value) {
                 titleEl.value = `สรุปความคลาดเคลื่อนทางยา (${currentFileName || 'รายงานวิเคราะห์'})`;
             }
-            if (subEl && !subEl.value) {
-                subEl.value = `ขอบเขต: ${scopePreset} • ข้อมูล ${filteredData.length} รายการ`;
+            if (subEl && (!subEl.value || AUTO_SUBTITLE.test(subEl.value.trim()))) {
+                subEl.value = buildScopeSubtitle(filteredData, scopePreset);
             }
             if (statusEl) {
                 statusEl.textContent = `พร้อมบันทึกข้อมูลชุดปัจจุบันจำนวน ${filteredData.length} รายการ (รวมสีสันและเซลล์ซ่อน)`;
@@ -9105,17 +9136,11 @@ create policy "Public insert access" on public.me_published_reports for insert w
         let m = $('viewer-masthead');
         if (!m) { m = document.createElement('section'); m.id = 'viewer-masthead'; main.prepend(m); }
         const esc = escapeOnePageHtml;
-        const total = record.total_cases ?? (typeof rawData !== 'undefined' ? rawData.length : 0);
-        const dt = record.created_at
-            ? new Date(record.created_at).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+        const subtitle = fixAutoSubtitle(record.subtitle);
         m.innerHTML = `
             <h1>${esc(record.title || 'รายงานความคลาดเคลื่อนทางยา')}</h1>
-            ${record.subtitle ? `<p>${esc(record.subtitle)}</p>` : ''}
-            <div class="vm-meta">
-                <span>ข้อมูลทั้งหมด ${total} รายการ</span>
-                ${dt ? `<span>จัดทำเมื่อ ${esc(dt)}</span>` : ''}
-                ${record.source_file ? `<span>แหล่งข้อมูล: ${esc(record.source_file)}</span>` : ''}
-            </div>`;
+            ${subtitle ? `<p>${esc(subtitle)}</p>` : ''}
+            <div class="vm-meta"></div>`;
     }
 
     // ---------- ลิ้นชักด้านข้าง ----------
@@ -9204,8 +9229,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
         if (logCard) {
             if (vis.incidentLog !== false) {
                 logCard.classList.remove('no-print');
-                $('incident-log-section')?.classList.remove('hidden');
-                logBtn.classList.add('viewer-hide');
+                logCard.id = 'incident-log-card';
             } else {
                 logCard.classList.add('viewer-hide');
             }
@@ -9252,6 +9276,15 @@ create policy "Public insert access" on public.me_published_reports for insert w
         } else {
             loadSharedReportFromSupabase(id);
         }
+    };
+
+    // ---------- ปุ่มเปิด/ปิดตัวกรอง (ค่าเริ่มต้น: ซ่อน) ----------
+    window.toggleViewerFilters = function () {
+        const open = ROOT.classList.toggle('viewer-show-filters');
+        const btn = $('btn-viewer-filters');
+        if (!btn) return;
+        btn.setAttribute('aria-expanded', String(open));
+        btn.querySelector('span').textContent = open ? 'ซ่อนตัวกรอง' : 'แสดงตัวกรอง';
     };
 
     // ---------- ปุ่มที่ 1: พิมพ์ ----------
