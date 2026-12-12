@@ -159,19 +159,44 @@ html.viewer-mode #dashboard-workspace { max-width: 80rem; padding-top: 1.25rem; 
 .vm-meta span { font-size: .72rem; font-weight: 600; background: #f0f9ff; color: #075985; border: 1px solid #bae6fd; border-radius: 999px; padding: 2px 10px; }
 
 /* ลิ้นชักรายละเอียดด้านข้าง (ไม่ต้องเลื่อนหน้าลงไปดู) */
-html.viewer-mode .viewer-drawer:not(.hidden) {
-  position: fixed !important; top: 0; right: 0; bottom: 0; width: min(440px, 94vw);
+/* แผงรายละเอียดด้านขวา (ใช้ทั้งหน้าจัดการและหน้าที่เปิดจากลิงก์) */
+html { --panel-w: min(440px, 94vw); }
+@media screen {
+html .viewer-drawer:not(.hidden) {
+  position: fixed !important; top: 0; right: 0; bottom: 0; width: var(--panel-w);
   margin: 0 !important; padding: 0 16px 48px !important; z-index: 45; overflow-y: auto;
   border-radius: 0 !important; border-width: 0 0 0 3px !important; border-style: solid !important; border-color: #6366f1 !important;
   background: #fff !important; box-shadow: -14px 0 36px rgba(15,23,42,.22); display: block;
   animation: vdrawer-in .18s ease-out;
 }
 @keyframes vdrawer-in { from { transform: translateX(28px); opacity: .4; } to { transform: none; opacity: 1; } }
-html.viewer-mode .viewer-drawer:not(.hidden) > :first-child { margin-top: 16px; }
-html.viewer-mode .viewer-drawer:not(.hidden) .grid { grid-template-columns: 1fr !important; }
-html.viewer-mode .viewer-drawer [id$="-list"],
-html.viewer-mode .viewer-drawer [id$="-notes-body"] { max-height: none !important; overflow: visible !important; }
-html.viewer-mode .viewer-drawer > * + * { margin-top: .75rem; }
+html .viewer-drawer:not(.hidden) > :first-child { margin-top: 16px; }
+html .viewer-drawer:not(.hidden) .grid { grid-template-columns: 1fr !important; }
+html .viewer-drawer [id$="-list"],
+html .viewer-drawer [id$="-notes-body"] { max-height: none !important; overflow: visible !important; }
+html .viewer-drawer > * + * { margin-top: .75rem; }
+}
+
+/* จอกว้าง: เปิดแผงแล้วเนื้อหาหดหลบและจัดเรียงใหม่ ไม่ถูกบัง (จอแคบใช้แบบลอยทับ) */
+@media screen and (min-width: 900px) {
+  html { --panel-w: clamp(340px, 30vw, 460px); }
+  html.viewer-drawer-open body { padding-right: var(--panel-w); }
+  html.viewer-drawer-open #toast-box { right: calc(var(--panel-w) + 1.25rem); }
+  html.viewer-drawer-open #dashboard-workspace .grid > * { min-width: 0; }
+  html.viewer-drawer-open #upload-banner { flex-wrap: wrap; }
+  html.viewer-drawer-open #clinical-filters > .grid,
+  html.viewer-drawer-open #widget-kpi-section > .grid:not(#priority-cards-container) { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+  html.viewer-drawer-open #priority-cards-container { grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+  html.viewer-drawer-open #custom-charts-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); }
+  html.viewer-drawer-open #tab-content-1 > div:has(> [id^="widget-chart-"]) { display: flex; flex-wrap: wrap; gap: 1rem; }
+  html.viewer-drawer-open #tab-content-1 > div:has(> [id^="widget-chart-"]):not(:has(> [id^="widget-chart-"]:not(.hidden))) { display: none; }
+  html.viewer-drawer-open #tab-content-1 > div > [id^="widget-chart-"] { flex: 1 1 26rem; min-width: 0; }
+}
+/* กลุ่มปุ่มบนหัวหน้าและหัวกราฟ ตัดขึ้นบรรทัดใหม่เมื่อพื้นที่แคบ ไม่ล้นจอ */
+body > header .shrink-0.flex-wrap,
+#dashboard-workspace .no-print.shrink-0.flex-wrap { flex-shrink: 1; min-width: 0; max-width: 100%; }
+#cpmChart { max-width: 100% !important; }
+@media print { .viewer-drawer-head { display: none !important; } }
 .viewer-drawer-head { position: sticky; top: 0; z-index: 3; margin: 0 -16px !important; padding: 12px 16px; background: #312e81; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; font-size: .8rem; }
 .viewer-drawer-head button { background: rgba(255,255,255,.18); color: #fff; border: 0; border-radius: 8px; width: 28px; height: 28px; cursor: pointer; font-size: 14px; line-height: 1; }
 .viewer-drawer-head button:hover { background: rgba(255,255,255,.32); }
@@ -9094,6 +9119,9 @@ create policy "Public insert access" on public.me_published_reports for insert w
     }
 
     // ---------- ลิ้นชักด้านข้าง ----------
+    function syncPanelSpace() {
+        ROOT.classList.toggle('viewer-drawer-open', drawerEls.some(e => e.getClientRects().length > 0));
+    }
     function initDrawers() {
         if (window._viewerDrawersInit) return;
         window._viewerDrawersInit = true;
@@ -9136,18 +9164,23 @@ create policy "Public insert access" on public.me_published_reports for insert w
                     el.scrollTop = 0;
                 }
             });
-            ROOT.classList.toggle('viewer-drawer-open', drawerEls.some(e => !e.classList.contains('hidden')));
+            syncPanelSpace();
             Object.entries(labelBase).forEach(([id, o]) => {
                 const hidden = $(id).classList.contains('hidden');
                 o.t.textContent = hidden ? o.base : o.base.replace(/^แสดง/, 'ซ่อน');
             });
         });
         drawerEls.forEach(el => obs.observe(el, { attributes: true, attributeFilter: ['class'] }));
+        const sizeObs = new ResizeObserver(syncPanelSpace);
+        drawerEls.forEach(el => sizeObs.observe(el));
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') drawerEls.forEach(el => el.classList.add('hidden'));
         });
     }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initDrawers);
+    else initDrawers();
 
     // ---------- เข้าสู่โหมดผู้ชมรายงาน ----------
     window.enterViewerMode = function (record, vis, ui) {
