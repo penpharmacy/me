@@ -249,7 +249,9 @@ html.perm-no-export [onclick^="downloadSingleChart"] { display: none !important;
 html.perm-no-supabase-save #btn-top-supabase-save { display: none !important; }
 html.perm-no-supabase-archive #btn-top-supabase-browse,
 html.perm-no-supabase-archive #btn-landing-archive { display: none !important; }
-
+html.perm-no-admin [onclick^="toggleArchiveConfigPanel"],
+html.perm-no-admin #sb-archive-config-panel,
+html.perm-no-admin #supabase-config-details { display: none !important; }
 /* ================= ADMIN THEME STUDIO & AMBIENT ANIMATIONS ================= */
 @keyframes floatAmbient {
     0%, 100% { transform: translateY(0px) rotate(0deg); }
@@ -423,7 +425,7 @@ html.perm-no-supabase-archive #btn-landing-archive { display: none !important; }
                 <img id="main-custom-logo" src="" alt="Header Logo" class="hidden object-contain rounded-xl shrink-0">
                 <div>
                     <h1 id="main-header-title" class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">ระบบวิเคราะห์ความคลาดเคลื่อนทางยา (Medication Error Analytics)</h1>
-                    <p id="main-header-subtitle" class="text-xs text-slate-500">Clinical Risk Management • Pareto 80/20 • Excel Hierarchical Pivot • One-Page Executive Report</p>
+                    <p id="main-header-subtitle" class="text-xs text-slate-500">Clinical Risk Management •  Excel Hierarchical Pivot • One-Page Executive Report</p>
                 </div>
             </div>
 
@@ -2614,7 +2616,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
                     <i data-lucide="folder-search" class="w-5 h-5 text-teal-200"></i>
                     <div>
                         <h3 class="font-bold text-sm sm:text-base">คลังรายงานผลวิเคราะห์ความคลาดเคลื่อนทางยา (Public Database Archive)</h3>
-                        <p class="text-[11px] text-teal-100">คลิกเปิดดูรายงานใดก็ได้ รายละเอียด สีสัน และเซลล์ซ่อนจะแสดงเหมือนต้นแบบทุกประการ</p>
+                        <p class="text-[11px] text-teal-100">คลิกเปิดดูรายงาน</p>
                     </div>
                 </div>
                 <button onclick="closeSupabaseArchiveModal()" class="p-1 text-teal-200 hover:text-white rounded-lg">
@@ -9266,6 +9268,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
 
         // --- ARCHIVE BROWSER & SHARED REPORT LOADER ---
         function toggleArchiveConfigPanel(forceOpen) {
+             if (!currentLoggedInUser || currentLoggedInUser.role !== 'admin') return;
             const panel = document.getElementById('sb-archive-config-panel');
             if (!panel) return;
             const cfg = getSupabaseConfig();
@@ -9696,7 +9699,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
             root.classList.toggle('perm-no-export', !hasUserPermission('exportReport'));
             root.classList.toggle('perm-no-supabase-save', !hasUserPermission('supabaseSave'));
             root.classList.toggle('perm-no-supabase-archive', !hasUserPermission('supabaseArchive'));
-
+            root.classList.toggle('perm-no-admin', user.role !== 'admin');
             const canUpload = hasUserPermission('uploadAndRead');
             document.getElementById('btn-top-upload')?.classList.toggle('hidden', !canUpload);
             document.getElementById('btn-landing-upload')?.classList.toggle('hidden', !canUpload);
@@ -10186,7 +10189,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 fontFamily: "'Sarabun', sans-serif",
                 titleSize: '20px',
                 titleText: 'ระบบวิเคราะห์ความคลาดเคลื่อนทางยา (Medication Error Analytics)',
-                subtitleText: 'Clinical Risk Management • Pareto 80/20 • Excel Hierarchical Pivot • One-Page Executive Report',
+                subtitleText: 'Clinical Risk Management •  Excel Hierarchical Pivot • One-Page Executive Report',
                 primaryColor: '#0369a1',
                 bgColor1: '#f8fafc',
                 bgColor2: '#f0f9ff',
