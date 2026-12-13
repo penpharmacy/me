@@ -95,6 +95,7 @@
 html.viewer-loading #viewer-loading { display: flex; }
 html.viewer-mode body { background: #e9eef5; }
 html.viewer-mode .viewer-only { display: block; }
+html.viewer-mode #auth-gate-screen { display: none !important; }
 
 /* ซ่อนทุกอย่างที่เป็นของหน้าจัดการ */
 html.viewer-mode body > header:not(#viewer-header),
@@ -163,8 +164,7 @@ html.viewer-mode #dashboard-workspace { max-width: 80rem; padding-top: 1.25rem; 
 .vm-meta:empty, .vm-meta:has(> [hidden]:only-child) { display: none; }
 .vm-meta span { font-size: .72rem; font-weight: 600; background: #f0f9ff; color: #075985; border: 1px solid #bae6fd; border-radius: 999px; padding: 2px 10px; }
 
-/* ลิ้นชักรายละเอียดด้านข้าง (ไม่ต้องเลื่อนหน้าลงไปดู) */
-/* แผงรายละเอียดด้านขวา (ใช้ทั้งหน้าจัดการและหน้าที่เปิดจากลิงก์) */
+/* ลิ้นชักรายละเอียดด้านข้าง */
 html { --panel-w: min(440px, 94vw); }
 @media screen {
 html .viewer-drawer:not(.hidden) {
@@ -182,7 +182,6 @@ html .viewer-drawer [id$="-notes-body"] { max-height: none !important; overflow:
 html .viewer-drawer > * + * { margin-top: .75rem; }
 }
 
-/* จอกว้าง: เปิดแผงแล้วเนื้อหาหดหลบและจัดเรียงใหม่ ไม่ถูกบัง (จอแคบใช้แบบลอยทับ) */
 @media screen and (min-width: 900px) {
   html { --panel-w: clamp(340px, 30vw, 460px); }
   html.viewer-drawer-open body { padding-right: var(--panel-w); }
@@ -197,7 +196,6 @@ html .viewer-drawer > * + * { margin-top: .75rem; }
   html.viewer-drawer-open #tab-content-1 > div:has(> [id^="widget-chart-"]):not(:has(> [id^="widget-chart-"]:not(.hidden))) { display: none; }
   html.viewer-drawer-open #tab-content-1 > div > [id^="widget-chart-"] { flex: 1 1 26rem; min-width: 0; }
 }
-/* กลุ่มปุ่มบนหัวหน้าและหัวกราฟ ตัดขึ้นบรรทัดใหม่เมื่อพื้นที่แคบ ไม่ล้นจอ */
 body > header .shrink-0.flex-wrap,
 #dashboard-workspace .no-print.shrink-0.flex-wrap { flex-shrink: 1; min-width: 0; max-width: 100%; }
 #cpmChart { max-width: 100% !important; }
@@ -207,14 +205,12 @@ body > header .shrink-0.flex-wrap,
 .viewer-drawer-head button:hover { background: rgba(255,255,255,.32); }
 .viewer-drawer-head + * { margin-top: 14px !important; }
 
-/* หน้าจอโหลด */
 #viewer-loading { position: fixed; inset: 0; z-index: 100; background: #f1f5f9; align-items: center; justify-content: center; text-align: center; color: #334155; font-size: .9rem; }
 .vl-box { display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 2rem; }
 .vl-title { font-weight: 700; font-size: 1.05rem; color: #0c4a6e; }
 .vl-spin { width: 38px; height: 38px; border: 4px solid #bae6fd; border-top-color: #0369a1; border-radius: 50%; animation: vlspin .8s linear infinite; }
 @keyframes vlspin { to { transform: rotate(360deg); } }
 
-/* พิมพ์ */
 @media print {
   @page { size: A4 landscape; margin: 8mm; }
   html.viewer-mode body { background: #fff !important; }
@@ -225,7 +221,6 @@ body > header .shrink-0.flex-wrap,
   html.viewer-mode #dashboard-workspace { max-width: none !important; padding: 0 !important; }
   html.viewer-mode [id^="widget-"], html.viewer-mode #viewer-masthead { break-inside: avoid; page-break-inside: avoid; }
   html.viewer-mode * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  /* ย่อความสูงกราฟตอนพิมพ์ ให้พอดีหน้ามากขึ้น */
   html.viewer-mode #dashboard-workspace .h-96,
   html.viewer-mode #dashboard-workspace .h-80,
   html.viewer-mode #dashboard-workspace .h-72 { height: 235px !important; }
@@ -234,9 +229,124 @@ body > header .shrink-0.flex-wrap,
   html.viewer-mode #dashboard-workspace .space-y-6 > * + * { margin-top: .7rem !important; }
 }
 
+/* ================= ROLE-BASED PERMISSION RESTRICTIONS ================= */
+html.perm-no-edit-widgets [onclick^="editWidgetTitle"],
+html.perm-no-edit-widgets [onclick^="hideWidget"],
+html.perm-no-edit-widgets [onclick^="deleteWidget"],
+html.perm-no-edit-widgets #btn-global-undo,
+html.perm-no-edit-widgets #hidden-widgets-bar { display: none !important; }
+
+html.perm-no-custom-charts #tab-btn-5,
+html.perm-no-custom-charts #tab-content-5 { display: none !important; }
+
+html.perm-no-onepage #btn-top-onepage { display: none !important; }
+
+html.perm-no-export #btn-top-excel,
+html.perm-no-export #btn-top-print,
+html.perm-no-export [onclick^="exportPivotTableExcel"],
+html.perm-no-export [onclick^="downloadSingleChart"] { display: none !important; }
+
+html.perm-no-supabase-save #btn-top-supabase-save { display: none !important; }
+html.perm-no-supabase-archive #btn-top-supabase-browse,
+html.perm-no-supabase-archive #btn-landing-archive { display: none !important; }
     </style>
 </head>
 <body class="text-slate-800 antialiased selection:bg-medical-100 selection:text-medical-900">
+
+    <!-- AUTH GATE: LOGIN & REGISTER SCREEN (SHOWN WHEN NOT LOGGED IN AND NOT VIEWING SHARED LINK) -->
+    <div id="auth-gate-screen" class="fixed inset-0 z-[80] bg-gradient-to-br from-slate-900 via-medical-900 to-slate-900 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-medical-800 px-6 py-6 text-white text-center space-y-2">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white/15 border border-white/25 text-white font-extrabold text-2xl shadow-inner">
+                    ME
+                </div>
+                <h1 class="text-lg sm:text-xl font-bold leading-snug">ระบบวิเคราะห์ความคลาดเคลื่อนทางยา</h1>
+                <p class="text-xs text-sky-200">Medication Error Analytics • กรุณาเข้าสู่ระบบเพื่อใช้งาน</p>
+            </div>
+
+            <!-- Tabs: Login / Register -->
+            <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50 text-xs font-bold">
+                <button type="button" id="auth-tab-login" onclick="switchAuthTab('LOGIN')" class="py-3 text-medical-700 bg-white border-b-2 border-medical-700 transition-colors">
+                    เข้าสู่ระบบ (Login)
+                </button>
+                <button type="button" id="auth-tab-register" onclick="switchAuthTab('REGISTER')" class="py-3 text-slate-500 hover:text-slate-800 transition-colors">
+                    สมัครสมาชิกใหม่
+                </button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="auth-login-form" onsubmit="handleAuthLogin(event)" class="p-6 space-y-4 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ชื่อผู้ใช้ (Username)</label>
+                    <input type="text" id="login-username" required autocomplete="username" placeholder="กรอกชื่อผู้ใช้..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-medical-600 focus:bg-white focus:outline-none">
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="font-bold text-slate-700">รหัสผ่าน (Password)</label>
+                        <button type="button" onclick="switchAuthTab('FORGOT')" class="text-[11px] font-semibold text-medical-700 hover:underline">ลืมรหัสผ่าน?</button>
+                    </div>
+                    <input type="password" id="login-password" required autocomplete="current-password" placeholder="กรอกรหัสผ่าน..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-medical-600 focus:bg-white focus:outline-none">
+                </div>
+                <div id="login-error-msg" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold text-xs"></div>
+                <button type="submit" id="btn-auth-login-submit" class="w-full py-3 bg-medical-700 hover:bg-medical-800 text-white font-bold text-sm rounded-xl shadow-lg shadow-medical-700/20 transition-all">
+                    เข้าสู่ระบบ
+                </button>
+                <div class="pt-2 border-t border-slate-100 text-[11px] text-slate-400 text-center">
+                    <p>ผู้ที่สมัครสมาชิกใหม่จะได้รับสิทธิ์พื้นฐานในการเข้าดูคลังข้อมูลออนไลน์</p>
+                </div>
+            </form>
+
+            <!-- Register Form -->
+            <form id="auth-register-form" onsubmit="handleAuthRegister(event)" class="hidden p-6 space-y-3.5 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ชื่อ-นามสกุล / ตำแหน่ง *</label>
+                    <input type="text" id="reg-fullname" required placeholder="เช่น ภก.สมชาย ใจดี" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:border-medical-600 focus:bg-white focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ชื่อผู้ใช้ (Username) *</label>
+                    <input type="text" id="reg-username" required placeholder="ภาษาอังกฤษหรือตัวเลข เช่น pharm01" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:border-medical-600 focus:bg-white focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">รหัสผ่าน (Password) *</label>
+                    <input type="password" id="reg-password" required minlength="4" placeholder="ตั้งรหัสผ่านอย่างน้อย 4 ตัวอักษร" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:border-medical-600 focus:bg-white focus:outline-none">
+                </div>
+                <div id="reg-error-msg" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold text-xs"></div>
+                <button type="submit" id="btn-auth-reg-submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-emerald-600/20 transition-all">
+                    สมัครสมาชิกและเข้าใช้งาน
+                </button>
+                <p class="text-[11px] text-slate-500 text-center">สิทธิ์พื้นฐาน: เข้าดูคลังข้อมูลออนไลน์ (Admin สามารถเพิ่มสิทธิ์อัปโหลดไฟล์และสิทธิ์อื่นให้ภายหลังได้)</p>
+            </form>
+
+            <!-- Forgot Password Form -->
+            <form id="auth-forgot-form" onsubmit="handleAuthForgotPassword(event)" class="hidden p-6 space-y-3.5 text-xs">
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-900 space-y-1">
+                    <div class="font-bold">กู้คืน / ตั้งรหัสผ่านใหม่</div>
+                    <p class="text-[11px]">กรอกชื่อผู้ใช้ (Username) และชื่อ-นามสกุลที่ลงทะเบียนไว้ เพื่อตั้งรหัสผ่านใหม่ (หรือติดต่อ Admin เพื่อขอดูรหัสผ่านเดิม)</p>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ชื่อผู้ใช้ (Username) *</label>
+                    <input type="text" id="forgot-username" required placeholder="กรอก Username ของคุณ..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:border-medical-600 focus:bg-white focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">ชื่อ-นามสกุล ที่ลงทะเบียนไว้ *</label>
+                    <input type="text" id="forgot-fullname" required placeholder="กรอกชื่อ-นามสกุลให้ตรงกับที่สมัคร..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:border-medical-600 focus:bg-white focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">รหัสผ่านใหม่ (New Password) *</label>
+                    <input type="password" id="forgot-new-password" required minlength="4" placeholder="ตั้งรหัสผ่านใหม่อย่างน้อย 4 ตัวอักษร" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:border-medical-600 focus:bg-white focus:outline-none">
+                </div>
+                <div id="forgot-msg-box" class="hidden p-2.5 rounded-xl font-semibold text-xs"></div>
+                <div class="flex items-center gap-2 pt-1">
+                    <button type="button" onclick="switchAuthTab('LOGIN')" class="w-1/3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors">
+                        กลับไป Login
+                    </button>
+                    <button type="submit" id="btn-auth-forgot-submit" class="w-2/3 py-2.5 bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold text-sm rounded-xl shadow transition-all">
+                        บันทึกรหัสผ่านใหม่
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- VIEWER: LOADING OVERLAY -->
     <div id="viewer-loading"><div class="vl-box"><div class="vl-spin"></div><div class="vl-title">กำลังโหลดรายงาน</div><div>กำลังดึงข้อมูลจากฐานข้อมูล...</div></div></div>
@@ -246,6 +356,7 @@ body > header .shrink-0.flex-wrap,
         <div class="vh-inner">
             <div class="vh-brand"><i data-lucide="file-text" style="width:18px;height:18px"></i><span>รายงานสรุปสำหรับผู้บริหาร</span><span class="vh-badge">อ่านอย่างเดียว</span></div>
             <div class="vh-actions">
+                <button type="button" onclick="exitSharedViewerMode()"><i data-lucide="home"></i><span>กลับสู่หน้าหลัก</span></button>
                 <button type="button" id="btn-viewer-filters" onclick="toggleViewerFilters()" aria-expanded="false" aria-controls="clinical-filters"><i data-lucide="filter"></i><span>แสดงตัวกรอง</span></button>
                 <button type="button" onclick="viewerPrint()"><i data-lucide="printer"></i><span>พิมพ์</span></button>
                 <button type="button" onclick="viewerDownloadData()"><i data-lucide="download"></i><span>ดาวน์โหลดข้อมูล</span></button>
@@ -270,6 +381,19 @@ body > header .shrink-0.flex-wrap,
             <div class="flex items-center gap-2 shrink-0 flex-wrap">
                 <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(event)" class="hidden">
 
+                <!-- User Info Badge -->
+                <div id="header-user-badge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-100 border border-slate-200 rounded-xl text-xs">
+                    <i data-lucide="user-check" class="w-3.5 h-3.5 text-medical-700"></i>
+                    <span id="header-user-name" class="font-bold text-slate-800">-</span>
+                    <span id="header-user-role" class="px-1.5 py-0.2 text-[10px] font-bold rounded bg-medical-100 text-medical-800">User</span>
+                </div>
+
+                <!-- Admin User Permissions Management Button -->
+                <button id="btn-admin-users" onclick="openUserManagementModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition-colors" title="จัดการผู้ใช้งานและกำหนดสิทธิ์การเข้าถึง">
+                    <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+                    <span>จัดการสิทธิ์ผู้ใช้</span>
+                </button>
+
                 <button id="btn-top-home" onclick="goHomeScreen()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl transition-colors" title="กลับสู่หน้าหลัก (หน้าต้อนรับ)">
                     <i data-lucide="home" class="w-3.5 h-3.5 text-medical-700"></i>
                     <span class="hidden md:inline">กลับหน้าหลัก</span>
@@ -285,7 +409,7 @@ body > header .shrink-0.flex-wrap,
                     <span>ย้อนกลับ</span>
                 </button>
 
-                <button id="btn-top-upload" onclick="document.getElementById('excel-file-input').click()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-medical-700 bg-medical-50 hover:bg-medical-100 border border-medical-200 rounded-xl transition-colors">
+                <button id="btn-top-upload" onclick="triggerUploadWithPermission()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-medical-700 bg-medical-50 hover:bg-medical-100 border border-medical-200 rounded-xl transition-colors">
                     <i data-lucide="upload" class="w-3.5 h-3.5"></i>
                     <span class="hidden md:inline">อัปโหลดไฟล์ใหม่</span>
                 </button>
@@ -314,6 +438,11 @@ body > header .shrink-0.flex-wrap,
                     <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                     <span>พิมพ์รายงาน</span>
                 </button>
+
+                <button id="btn-top-logout" onclick="handleAuthLogout()" class="hidden inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-slate-600 hover:text-rose-700 bg-slate-100 hover:bg-rose-50 border border-slate-200 rounded-xl transition-colors" title="ออกจากระบบ">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">ออก</span>
+                </button>
             </div>
         </div>
     </header>
@@ -325,21 +454,21 @@ body > header .shrink-0.flex-wrap,
         </div>
         <div class="space-y-2">
             <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">พร้อมวิเคราะห์ข้อมูลความคลาดเคลื่อนทางยา</h2>
-            <p class="text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
-                กรุณาอัปโหลดไฟล์ Excel (<code class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-800 font-semibold">.xlsx</code>, <code class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-800 font-semibold">.xls</code> หรือ <code class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-800 font-semibold">.csv</code>) เพื่อเริ่มแสดงแผนภูมิ ตาราง Pivot และสร้างรายงานสรุปผู้บริหาร
+            <p id="landing-desc-text" class="text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
+                กรุณาอัปโหลดไฟล์ Excel (<code class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-800 font-semibold">.xlsx</code>, <code class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-800 font-semibold">.xls</code> หรือ <code class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-800 font-semibold">.csv</code>) หรือเปิดดูรายงานจากฐานข้อมูลออนไลน์
             </p>
         </div>
         <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
-            <button onclick="document.getElementById('excel-file-input').click()" class="inline-flex items-center gap-2.5 px-6 py-3.5 text-sm font-bold text-white bg-medical-700 hover:bg-medical-800 rounded-2xl shadow-lg shadow-medical-700/20 transition-all hover:-translate-y-0.5">
+            <button id="btn-landing-upload" onclick="triggerUploadWithPermission()" class="inline-flex items-center gap-2.5 px-6 py-3.5 text-sm font-bold text-white bg-medical-700 hover:bg-medical-800 rounded-2xl shadow-lg shadow-medical-700/20 transition-all hover:-translate-y-0.5">
                 <i data-lucide="upload" class="w-5 h-5"></i>
                 <span>เลือกไฟล์ Excel เพื่อเริ่มต้นใช้งาน</span>
             </button>
-            <button onclick="openSupabaseArchiveModal()" class="inline-flex items-center gap-2 px-5 py-3.5 text-sm font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-2xl shadow-sm transition-all hover:-translate-y-0.5">
+            <button id="btn-landing-archive" onclick="openSupabaseArchiveModal()" class="inline-flex items-center gap-2 px-5 py-3.5 text-sm font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-2xl shadow-sm transition-all hover:-translate-y-0.5">
                 <i data-lucide="folder-search" class="w-5 h-5"></i>
                 <span>เปิดดูรายงานจากฐานข้อมูล</span>
             </button>
         </div>
-        <p class="text-xs text-slate-400">ประมวลผลบนเบราว์เซอร์ 100% หรือเลือกบันทึกผลขึ้นฐานข้อมูล Supabase เพื่อแชร์ให้ผู้อื่นเปิดดูได้ทันที</p>
+        <p class="text-xs text-slate-400">ประมวลผลบนเบราว์เซอร์ 100% หรือเปิดดูรายงานที่เผยแพร่ในฐานข้อมูล Supabase ได้ทันที</p>
     </section>
 
     <!-- PUBLIC VIEWER MODE BANNER (SHOWN WHEN VIEWING SHARED REPORT FROM DATABASE) -->
@@ -350,7 +479,7 @@ body > header .shrink-0.flex-wrap,
                 <span id="shared-viewer-title" class="font-bold text-sm">กำลังแสดงผลรายงานจากฐานข้อมูล</span>
                 <span id="shared-viewer-meta" class="text-teal-200 hidden sm:inline"></span>
             </div>
-                        <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2">
                 <button onclick="deleteCurrentSharedReport()" class="px-3 py-1 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded-lg border border-rose-400 transition-colors">ลบรายงานนี้</button>
                 <button onclick="copyCurrentShareLink()" class="px-3 py-1 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-lg border border-teal-500 transition-colors">คัดลอกลิงก์แชร์นี้</button>
                 <button onclick="exitSharedViewerMode()" class="px-3 py-1 bg-white text-slate-900 hover:bg-slate-100 font-bold rounded-lg transition-colors">อัปโหลดไฟล์ใหม่เอง</button>
@@ -373,6 +502,84 @@ body > header .shrink-0.flex-wrap,
             <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                 <button type="button" onclick="cancelSupabaseDeleteModal()" class="px-4 py-2 font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">ยกเลิก</button>
                 <button type="button" id="btn-confirm-sb-delete" onclick="executeConfirmedSupabaseDelete()" class="px-4 py-2 font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm">ยืนยันลบถาวร</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN USER & PERMISSIONS MANAGEMENT MODAL -->
+    <div id="user-management-modal" class="fixed inset-0 z-[75] hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[90vh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+            <div class="px-5 py-3.5 bg-indigo-900 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="shield" class="w-5 h-5 text-indigo-300"></i>
+                    <div>
+                        <h3 class="font-bold text-sm sm:text-base">หน้าจัดการสิทธิ์ผู้ใช้งาน (User &amp; Role Permissions Management)</h3>
+                        <p class="text-[11px] text-indigo-200">เฉพาะผู้ดูแลระบบ (Admin) • กำหนดสิทธิ์การเข้าถึงฟีเจอร์ต่างๆ ของผู้ใช้แต่ละคนได้อิสระ</p>
+                    </div>
+                </div>
+                <button onclick="closeUserManagementModal()" class="p-1 text-indigo-200 hover:text-white rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4 text-xs flex-1">
+                <!-- Add New User Form (Admin Quick Create) -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+                    <div class="font-bold text-slate-800 flex items-center justify-between">
+                        <span>➕ เพิ่มบัญชีผู้ใช้งานใหม่โดยผู้ดูแลระบบ</span>
+                        <span id="um-sync-badge" class="px-2 py-0.5 text-[10px] rounded bg-emerald-100 text-emerald-800 font-semibold">ซิงก์ฐานข้อมูลออนไลน์</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                        <input type="text" id="um-new-fullname" placeholder="ชื่อ-นามสกุล" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                        <input type="text" id="um-new-username" placeholder="Username" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                        <input type="text" id="um-new-password" placeholder="Password" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                        <button type="button" onclick="adminCreateNewUser()" class="px-3 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white font-bold rounded-lg shadow-xs">
+                            + สร้างผู้ใช้ใหม่
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Users & Permissions Table -->
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-800 text-white text-[11px]">
+                                <th class="py-2.5 px-3 border-r border-slate-700 min-w-[190px]">ผู้ใช้งาน (Username / รหัสผ่าน / ชื่อ)</th>
+                                <th class="py-2.5 px-2.5 text-center border-r border-slate-700">บทบาท</th>
+                                <th class="py-2.5 px-3 border-r border-slate-700">สิทธิ์การใช้งานในระบบ (ติ๊กเลือกเพื่อเพิ่ม/ลดสิทธิ์)</th>
+                                <th class="py-2.5 px-2.5 text-center">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="um-users-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
+                    </table>
+                </div>
+
+                <details class="bg-slate-900 text-slate-200 p-3 rounded-xl text-[11px]">
+                    <summary class="cursor-pointer font-bold text-indigo-300 select-none">📋 คำสั่ง SQL สำหรับสร้างตารางผู้ใช้งานใน Supabase (เพื่อให้ข้อมูลผู้ใช้ซิงก์ทุกเครื่อง)</summary>
+                    <div class="mt-2 space-y-1.5">
+                        <div class="flex justify-end">
+                            <button type="button" onclick="copyUserSqlSetup()" class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded text-[10px]">คัดลอก SQL ตารางผู้ใช้</button>
+                        </div>
+                        <pre id="um-sql-code" class="font-mono text-[10px] text-emerald-300 overflow-x-auto leading-relaxed select-all">create table if not exists public.me_app_users (
+  username text primary key,
+  password text not null,
+  full_name text,
+  role text default 'user',
+  permissions jsonb not null,
+  created_at timestamptz default now()
+);
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.me_app_users to anon, authenticated;
+alter table public.me_app_users enable row level security;
+drop policy if exists "Allow all users access" on public.me_app_users;
+create policy "Allow all users access" on public.me_app_users for all using (true) with check (true);</pre>
+                    </div>
+                </details>
+            </div>
+
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0 text-xs">
+                <span class="text-slate-500">การเปลี่ยนสิทธิ์จะมีผลทันทีกับผู้ใช้งาน</span>
+                <button onclick="closeUserManagementModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl">ปิดหน้าต่าง</button>
             </div>
         </div>
     </div>
@@ -2142,7 +2349,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
         </div>
     </div>
 
-    <!-- SUPABASE ARCHIVE BROWSER MODAL (ANYONE CAN BROWSE & OPEN SAVED REPORTS) -->
+    <!-- SUPABASE ARCHIVE BROWSER MODAL -->
     <div id="supabase-archive-modal" class="fixed inset-0 z-[60] hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 no-print">
         <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[88vh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
             <div class="px-5 py-3.5 bg-teal-800 text-white flex items-center justify-between shrink-0">
@@ -2282,6 +2489,37 @@ create policy "Public insert access" on public.me_published_reports for insert w
         }
 
         // --- 2. HELPER & CLASSIFICATION FUNCTIONS ---
+        function safeCopyTextToClipboard(text, successMsg) {
+            if (!text) return;
+            const fallbackCopy = () => {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.setAttribute('readonly', '');
+                    ta.style.position = 'fixed';
+                    ta.style.top = '-9999px';
+                    ta.style.left = '-9999px';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    ta.setSelectionRange(0, text.length);
+                    const ok = document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    if (ok && successMsg) showToast(successMsg);
+                    else showToast('กรุณากด Ctrl+C เพื่อคัดลอกข้อความ');
+                } catch (e) {
+                    showToast('กรุณาคลิกเลือกข้อความแล้วกด Ctrl+C');
+                }
+            };
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text)
+                    .then(() => { if (successMsg) showToast(successMsg); })
+                    .catch(() => fallbackCopy());
+            } else {
+                fallbackCopy();
+            }
+        }
+
         function toggleCpmMeaning() {
             const box = document.getElementById('cpm-meaning-box');
             const label = document.getElementById('cpm-meaning-toggle-label');
@@ -2428,6 +2666,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
         }
 
         function editWidgetTitle(widgetId) {
+            if (!hasUserPermission('editWidgets')) { showToast('คุณไม่มีสิทธิ์แก้ไขหัวข้อ'); return; }
             const el = document.getElementById(widgetId);
             if (!el) return;
             const titleEl = el.querySelector('.widget-title') || el.querySelector('h3');
@@ -2450,6 +2689,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
         }
 
         function hideWidget(widgetId) {
+            if (!hasUserPermission('editWidgets')) { showToast('คุณไม่มีสิทธิ์ซ่อนส่วนแสดงผล'); return; }
             const el = document.getElementById(widgetId);
             if (!el) return;
             el.classList.add('hidden');
@@ -2459,6 +2699,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
         }
 
         function deleteWidget(widgetId) {
+            if (!hasUserPermission('editWidgets')) { showToast('คุณไม่มีสิทธิ์ลบการ์ด'); return; }
             const el = document.getElementById(widgetId);
             if (!el) return;
             el.classList.add('hidden');
@@ -2541,7 +2782,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
 
         function applyFilters() {
             const hasData = rawData.length > 0;
-            // โหมดดูรายงานออนไลน์ (Read-Only): ไม่ให้ฟังก์ชันนี้แสดงปุ่มแก้ไข/อัปโหลดกลับมา
             if (isSharedViewerMode) {
                 document.getElementById('empty-state-landing')?.classList.add('hidden');
                 document.getElementById('dashboard-workspace')?.classList.remove('hidden');
@@ -2549,17 +2789,17 @@ create policy "Public insert access" on public.me_published_reports for insert w
                     document.getElementById(id)?.classList.add('hidden');
                 });
                 if (!hasData) return;
-                // ปิดรายละเอียดที่เปิดค้างไว้ เพราะเป็นข้อมูลก่อนกรอง
                 document.querySelectorAll('.viewer-drawer, [id$="-drilldown-panel"]').forEach(el => el.classList.add('hidden'));
             } else {
-            document.getElementById('empty-state-landing')?.classList.toggle('hidden', hasData);
-            document.getElementById('dashboard-workspace')?.classList.toggle('hidden', !hasData);
-            ['btn-top-home', 'btn-top-clear', 'btn-top-upload', 'btn-top-onepage', 'btn-top-supabase-save', 'btn-global-undo', 'btn-top-excel', 'btn-top-print'].forEach(id => {
-                document.getElementById(id)?.classList.toggle('hidden', !hasData);
-            });
-            updateUndoAndRestoreUI();
+                document.getElementById('empty-state-landing')?.classList.toggle('hidden', hasData);
+                document.getElementById('dashboard-workspace')?.classList.toggle('hidden', !hasData);
+                ['btn-top-home', 'btn-top-clear', 'btn-top-upload', 'btn-top-onepage', 'btn-top-supabase-save', 'btn-global-undo', 'btn-top-excel', 'btn-top-print'].forEach(id => {
+                    document.getElementById(id)?.classList.toggle('hidden', !hasData);
+                });
+                applyUserPermissionsToUI();
+                updateUndoAndRestoreUI();
 
-            if (!hasData) return;
+                if (!hasData) return;
             }
 
             const locType = document.getElementById('filter-location-type')?.value || 'ALL';
@@ -2615,7 +2855,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
             if (isSharedViewerMode) showViewerFilterNote();
         }
 
-        // แจ้งบนหัวรายงาน (ติดไปกับงานพิมพ์/ภาพ) ว่าตัวเลขถูกกรองอยู่
         function showViewerFilterNote() {
             const meta = document.querySelector('#viewer-masthead .vm-meta');
             if (!meta) return;
@@ -2711,6 +2950,10 @@ create policy "Public insert access" on public.me_published_reports for insert w
         }
 
         function switchMainTab(tabNum) {
+            if (!isSharedViewerMode && tabNum === 5 && !hasUserPermission('customCharts')) {
+                showToast('คุณไม่มีสิทธิ์เข้าใช้งานหน้าสร้างกราฟวิเคราะห์เอง');
+                return;
+            }
             for (let i = 1; i <= 5; i++) {
                 const btn = document.getElementById(`tab-btn-${i}`);
                 const content = document.getElementById(`tab-content-${i}`);
@@ -2723,8 +2966,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                         content.classList.add('hidden');
                     }
 
-                    // โหมดดูรายงานออนไลน์: ซ่อนปุ่มแท็บที่ผู้บันทึกไม่ได้เลือกให้แสดง
-                    // (ต้องอยู่หลังบรรทัดที่ตั้ง btn.className เพราะการตั้ง className จะล้างคลาส hidden ทิ้ง)
                     if (isSharedViewerMode) {
                         const allowed = Array.isArray(window._sharedAllowedTabs)
                             ? window._sharedAllowedTabs.includes(i)
@@ -3025,7 +3266,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 if (charts[key]) { charts[key].destroy(); delete charts[key]; }
             };
 
-            // A. CPM Distribution Chart + Meaning Legend
             const cpmCounts = {};
             const cpmFullDesc = {};
             filteredData.forEach(d => {
@@ -3081,7 +3321,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                     : '';
             }
 
-            // B. Top Sub-errors Horizontal Bar (Top 10)
             const subCounts = {};
             filteredData.forEach(d => {
                 const sub = d.errorType && d.errorType !== '(blank)' ? d.errorType : 'ไม่ระบุเรื่องย่อย';
@@ -3115,7 +3354,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // C. Process Stage Chart
             const stages = ['Prescribing', 'Transcribing', 'Pre-dispensing', 'Dispensing', 'Administration', 'Guideline/RDU'];
             const stageValues = stages.map(st => filteredData.filter(d => inferStageFromTopic(d.topicCode, d.errorType) === st).length);
             destroyChart('stageChart');
@@ -3144,7 +3382,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // D. Daily Trend Line Chart
             const dateBuckets = {};
             filteredData.forEach(d => {
                 const parsed = parseStrictIncidentDate(d.incidentDateRaw || d.incidentDate);
@@ -3193,7 +3430,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // E. Pareto 80/20 Chart
             const allSorted = Object.entries(subCounts).sort((a, b) => b[1] - a[1]);
             const totalInc = filteredData.length || 1;
             let cum = 0;
@@ -3248,7 +3484,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // F. Severity Doughnut Chart
             const sevAB = filteredData.filter(d => ['A', 'B'].includes((d.severity || '').toUpperCase())).length;
             const sevC = filteredData.filter(d => (d.severity || '').toUpperCase() === 'C').length;
             const sevD = filteredData.filter(d => (d.severity || '').toUpperCase() === 'D').length;
@@ -3278,7 +3513,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // G. Shift Workload Chart
             const shiftCounts = {};
             filteredData.forEach(d => {
                 const s = d.shift || 'ไม่ระบุเวร';
@@ -3311,14 +3545,12 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // H. Chart 8: ME Sub-errors grouped/stacked by CPM
             const cpmFilterSel = document.getElementById('chart8-cpm-filter');
             const allCpmCodes = [...new Set(filteredData.map(d => {
                 const rawTopic = d.topicCode || 'ไม่ระบุหมวด';
                 return rawTopic.includes(':') ? rawTopic.split(':')[0].trim() : rawTopic.slice(0, 18);
             }))].sort();
 
-            // หน้าจากลิงก์: คงรหัส CPM ที่ผู้จัดทำเลือกไว้ แม้ผลกรองจะไม่มีรหัสนั้น
             const savedUi = isSharedViewerMode ? (window._viewerRecord?.snapshot_payload?.uiState || {}) : {};
             const keepCpm = (sel, code) => {
                 if (!sel || !code || code === 'ALL') return;
@@ -3443,7 +3675,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // I. Chart 9: All ME Events Sorted Descending
             const inner9 = document.getElementById('allEventsDesc-inner');
             if (inner9) {
                 const dynHeight9 = Math.max(320, allSorted.length * 28 + 45);
@@ -3497,7 +3728,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 'Guideline/RDU': '#64748b'
             };
 
-            // J. Chart 10: ME by Severity Level (A - I)
             const sevLevelsAll = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
             const sevCounts10 = sevLevelsAll.map(lv => filteredData.filter(d => (d.severity || '').toUpperCase() === lv).length);
             destroyChart('meBySeverityDetailChart');
@@ -3526,7 +3756,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // K. Chart 11: ME by Medication Use Process
             const totalProc11 = filteredData.length || 1;
             destroyChart('meByProcessDetailChart');
             const ctx11 = document.getElementById('meByProcessDetailChart');
@@ -3561,7 +3790,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // L. Chart 12: ME by Occurrence Time
             const timeSlotMap = {};
             filteredData.forEach(d => {
                 const rawT = String(d.incidentTime || '').trim();
@@ -3603,7 +3831,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // M. Chart 13: ME Sub-errors by CPM and Severity
             const cpmFilterSel13 = document.getElementById('chart13-cpm-filter');
             let selectedCpm13 = 'ALL';
             if (cpmFilterSel13) {
@@ -3672,7 +3899,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // N. Chart 14: ME Sub-errors Grouped by Process Stage & Sorted Descending within Each Group
             const procGroups14 = {};
             stages.forEach(st => { procGroups14[st] = {}; });
             filteredData.forEach(d => {
@@ -3719,7 +3945,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // O. Chart 15: ME Sub-errors Grouped by CPM (Sorted Descending) & Severity
             const cpmGroups15 = {};
             filteredData.forEach(d => {
                 const rawTopic = d.topicCode || 'ไม่ระบุหมวด';
@@ -3770,7 +3995,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // P. Chart 16: ME Sub-errors Grouped by CPM > Sub-category & Severity
             const cpmSubCatGroups16 = {};
             filteredData.forEach(d => {
                 const rawTopic = d.topicCode || 'ไม่ระบุหมวด';
@@ -3834,7 +4058,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // Q. Chart 17: ME Sub-errors Grouped by Process Stage > Sub-group
             const procSubGrp17 = {};
             stages.forEach(st => { procSubGrp17[st] = {}; });
             filteredData.forEach(d => {
@@ -3917,7 +4140,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 return m ? parseInt(m[1], 10) : 999999;
             };
 
-            // R. Chart 18: ME Sub-errors Grouped by Process Stage > Sub-group & Severity
             const procSubSevTree18 = {};
             stages.forEach(st => { procSubSevTree18[st] = {}; });
             filteredData.forEach(d => {
@@ -3992,7 +4214,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // S. Chart 19: Process > Sub-group (Distinct Sub-group Color from Process Stage) & Severity Breakdown
             const uniqueSubGroups19 = [...new Set(orderedRows18.map(r => r.subGroup))];
             const inner19 = document.getElementById('subErrorProcSubGrpDistinctColor-inner');
             if (inner19) {
@@ -4057,7 +4278,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // T. Chart 20: CPM Ascending > Sub-group (Distinct Sub-group Colors within same CPM) & Severity
             const sortedCpmKeys20 = Object.keys(cpmSubCatGroups16).sort((a, b) => parseCpmNum(a) - parseCpmNum(b) || a.localeCompare(b));
             const orderedRows20 = [];
             sortedCpmKeys20.forEach(cpmCode => {
@@ -4145,7 +4365,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // U. Chart 21: Like Chart 8 but Sorted by CPM Number Ascending
             const sortedCpmCodesAsc21 = [...activeCpmCodes8].sort((a, b) => parseCpmNum(a) - parseCpmNum(b) || a.localeCompare(b));
             const orderedRows21 = [];
             sortedCpmCodesAsc21.forEach(cpmCode => {
@@ -4219,7 +4438,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // V. Chart 22: CPM Ascending > Sub-group (Distinct Color Only for Pre-dispensing) + Exact Severity Levels (A-I)
             const formatExactSeverityLevels = (sevLevelsObj) => {
                 const order = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
                 const parts = [];
@@ -4312,7 +4530,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // W. Chart 23: Process Stage > Sub-group (Distinct Color Only for Pre-dispensing) + Exact Severity Levels (A-I)
             const orderedRows23 = orderedRows18.map(r => {
                 const isPreDisp = r.stage === 'Pre-dispensing';
                 const legendGroup = isPreDisp ? `${r.stage} : ${r.subGroup}` : r.stage;
@@ -4388,7 +4605,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 });
             }
 
-            // X. Chart 24: Process Stage > Sub-group (Distinct Color Only for Pre-dispensing) & Severity + Clean Event Details
             const eventsLookup24 = {};
             filteredData.forEach(d => {
                 const stg = inferStageFromTopic(d.topicCode, d.errorType);
@@ -4519,7 +4735,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 }).join('');
             }
 
-            // Y. Chart 25: Process Stage > Sub-group & Severity + Event Details + Location & Occurrence Time Breakdown
             const getEventLocLabel25 = (ev) => (ev.place || ev.clinic || 'ไม่ระบุจุดเกิดเหตุ').trim();
             const getEventTimeLabel25 = (ev) => {
                 const rawT = String(ev.incidentTime || '').trim();
@@ -4667,7 +4882,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 }).join('');
             }
 
-            // Z. Chart 26: Process Stage > Sub-group & Severity + Event Details + Location Breakdown
             const getEventPlaceLabel26 = (ev) => {
                 const p1 = String(ev.place || '').trim();
                 const p2 = String(ev.clinic || '').trim();
@@ -4806,7 +5020,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 }).join('');
             }
 
-            // AA. Chart 27: Like Chart 26 + Visual Color-Coded Severity Bars (A-I)
             window._chart27Rows = orderedRows26;
             const getGroupBadgeColor27 = (row, idx) => {
                 if (!row) return '#0284c7';
@@ -5614,6 +5827,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
         };
 
         function addNewCustomChart(presetStyle = 'STANDARD') {
+            if (!hasUserPermission('customCharts')) { showToast('คุณไม่มีสิทธิ์สร้างกราฟวิเคราะห์เอง'); return; }
             const id = 'custom_' + Date.now();
             const is26 = presetStyle === 'STYLE_26';
             const is27 = presetStyle === 'STYLE_27';
@@ -6584,7 +6798,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
                         </div>
                     ` : ''}
 
-                    <div class="space-y-3 ${cfg.editOpen ? 'lg:sticky lg:top-20 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto bg-white lg:border lg:border-violet-200 lg:rounded-xl lg:p-3' : ''}">
+                    <div class="space-y-3 ${(cfg.editOpen && !isSharedViewerMode) ? 'lg:sticky lg:top-20 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto bg-white lg:border lg:border-violet-200 lg:rounded-xl lg:p-3' : ''}">
                         ${groupBannerHtml}
                         <div class="relative" style="height: ${dynCanvasHeight}px;">
                             <canvas id="canvas_${cfg.id}"></canvas>
@@ -6971,6 +7185,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
         }
 
         function downloadSingleChart(canvasId, fileName, titleText) {
+            if (!isSharedViewerMode && !hasUserPermission('exportReport')) { showToast('คุณไม่มีสิทธิ์ดาวน์โหลดไฟล์หรือรูปภาพ'); return; }
             const canvas = document.getElementById(canvasId);
             if (!canvas) { showToast('ไม่พบแผนภูมิ'); return; }
             const exportCanvas = document.createElement('canvas');
@@ -6992,6 +7207,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
         }
 
         function exportPivotTableExcel() {
+            if (!isSharedViewerMode && !hasUserPermission('exportReport')) { showToast('คุณไม่มีสิทธิ์ส่งออกไฟล์ Excel'); return; }
             const colDim = document.getElementById('pivot-col-dim')?.value || 'severity';
             const hideLeafNums = document.getElementById('pivot-hide-leaf-nums')?.checked ?? true;
             const pivotRows = filteredData.filter(d => selectedPivotLocations.has(d.clinic || '(blank)'));
@@ -7139,6 +7355,10 @@ create policy "Public insert access" on public.me_published_reports for insert w
 
         // --- 10. ONE-PAGE EXECUTIVE REPORT BUILDER ---
         function openOnePageBuilderModal() {
+            if (!isSharedViewerMode && !hasUserPermission('onePageReport')) {
+                showToast('คุณไม่มีสิทธิ์เข้าใช้งานหน้าสร้าง One-Page นำเสนอ');
+                return;
+            }
             document.getElementById('onepage-modal').classList.remove('hidden');
             renderOnePagePreview();
             if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -7592,9 +7812,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
 
         function copyGoogleAppsScriptCode() {
             const code = document.getElementById('google-apps-script-snippet')?.textContent || '';
-            navigator.clipboard.writeText(code).then(() => {
-                showToast('คัดลอกโค้ด Google Apps Script เรียบร้อยแล้ว');
-            });
+            safeCopyTextToClipboard(code, 'คัดลอกโค้ด Google Apps Script เรียบร้อยแล้ว');
         }
 
         async function sendOnePageToGoogleCloud() {
@@ -8261,6 +8479,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
         }
 
         function printMainDashboardReport() {
+            if (!isSharedViewerMode && !hasUserPermission('exportReport')) { showToast('คุณไม่มีสิทธิ์พิมพ์รายงาน'); return; }
             const workspace = document.getElementById('dashboard-workspace');
             if (!workspace || workspace.classList.contains('hidden')) {
                 showToast('กรุณาอัปโหลดไฟล์ข้อมูลก่อนพิมพ์รายงาน');
@@ -8350,6 +8569,14 @@ create policy "Public insert access" on public.me_published_reports for insert w
         }
 
         // --- 11. FILE UPLOAD PARSER ---
+        function triggerUploadWithPermission() {
+            if (!hasUserPermission('uploadAndRead')) {
+                showToast('บัญชีของคุณยังไม่ได้รับสิทธิ์อัปโหลดไฟล์ กรุณาติดต่อ Admin');
+                return;
+            }
+            document.getElementById('excel-file-input')?.click();
+        }
+
         function parseWorkbookSheet(sheetName) {
             if (!currentWorkbook || !sheetName) return;
             const worksheet = currentWorkbook.Sheets[sheetName];
@@ -8428,6 +8655,11 @@ create policy "Public insert access" on public.me_published_reports for insert w
         }
 
         function handleFileUpload(event) {
+            if (!hasUserPermission('uploadAndRead')) {
+                showToast('คุณไม่มีสิทธิ์อัปโหลดไฟล์');
+                event.target.value = '';
+                return;
+            }
             const file = event.target.files[0];
             if (!file) return;
 
@@ -8511,31 +8743,23 @@ create policy "Public insert access" on public.me_published_reports for insert w
                     const nextUrl = reportId ? `${base}?view=${encodeURIComponent(reportId)}` : base;
                     window.history.replaceState({}, '', nextUrl);
                 }
-            } catch (e) {
-                // ข้ามการแก้ URL ในสภาพแวดล้อม Sandbox/Preview (blob:) เพื่อไม่ให้เกิด SecurityError
-            }
+            } catch (e) {}
         }
 
-                function getSupabaseConfig() {
+        function getSupabaseConfig() {
             let rawUrl = (localStorage.getItem('me_sb_url') || DEFAULT_SUPABASE_URL).trim();
-            // ตัดส่วนเกินท้ายโดเมน .supabase.co ออกอัตโนมัติ ป้องกัน PGRST125 Invalid path
             const matchDomain = rawUrl.match(/^(https?:\/\/[a-z0-9-]+\.supabase\.co)/i);
             const url = matchDomain ? matchDomain[1] : rawUrl.replace(/\/rest\/v1.*$/i, '').replace(/\/+$/, '');
             const key = (localStorage.getItem('me_sb_anon_key') || DEFAULT_SUPABASE_ANON_KEY).trim();
             return { url, key, isReady: Boolean(url && key) };
         }
+
         function sbAuthHeaders(cfg, extra = {}) {
             const h = { 'apikey': cfg.key, ...extra };
-            // Key แบบใหม่ (sb_publishable_...) ไม่ใช่ JWT จึงส่งใน Authorization ไม่ได้
             if (cfg.key.startsWith('eyJ')) h['Authorization'] = `Bearer ${cfg.key}`;
             return h;
         }
-        function sbAuthHeaders(cfg, extra = {}) {
-         const h = { 'apikey': cfg.key, ...extra };
-         // Key แบบใหม่ (sb_publishable_...) ไม่ใช่ JWT จึงส่งใน Authorization ไม่ได้
-        if (cfg.key.startsWith('eyJ')) h['Authorization'] = `Bearer ${cfg.key}`;
-        return h;
-        }
+
         function initSupabaseFromLocalStorage() {
             const cfg = getSupabaseConfig();
             const urlInput = document.getElementById('sb-project-url');
@@ -8568,12 +8792,9 @@ create policy "Public insert access" on public.me_published_reports for insert w
 
         function copySupabaseSqlSetup() {
             const sql = document.getElementById('sb-sql-setup-code')?.textContent || '';
-            navigator.clipboard.writeText(sql).then(() => {
-                showToast('คัดลอกคำสั่ง SQL สร้างตาราง Supabase เรียบร้อยแล้ว');
-            });
+            safeCopyTextToClipboard(sql, 'คัดลอกคำสั่ง SQL สร้างตาราง Supabase เรียบร้อยแล้ว');
         }
 
-        // ข้อความขอบเขตอัตโนมัติ: อ้างอิงจากข้อมูลชุดจริง ส่วนข้อความที่พิมพ์เองจะไม่ถูกแก้
         const AUTO_SUBTITLE = /^ขอบเขต:\s*\S+\s*•\s*ข้อมูล\s*\d+\s*รายการ$/;
 
         function buildScopeSubtitle(rows, preset) {
@@ -8591,6 +8812,10 @@ create policy "Public insert access" on public.me_published_reports for insert w
         }
 
         function openSupabaseSaveModal() {
+            if (!hasUserPermission('supabaseSave')) {
+                showToast('คุณไม่มีสิทธิ์บันทึกขึ้นฐานข้อมูลและแชร์ลิงก์');
+                return;
+            }
             if (filteredData.length === 0) {
                 showToast('กรุณาอัปโหลดไฟล์และเลือกข้อมูลก่อนบันทึก');
                 return;
@@ -8721,7 +8946,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
                     snapshot_payload: payload
                 };
 
-                                const res = await fetch(`${cfg.url}/rest/v1/me_published_reports`, {
+                const res = await fetch(`${cfg.url}/rest/v1/me_published_reports`, {
                     method: 'POST',
                     headers: sbAuthHeaders(cfg, { 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }),
                     body: JSON.stringify(record)
@@ -8760,9 +8985,15 @@ create policy "Public insert access" on public.me_published_reports for insert w
         function copyGeneratedSbLink() {
             const input = document.getElementById('sb-generated-share-url');
             if (!input || !input.value) return;
-            navigator.clipboard.writeText(input.value).then(() => {
-                showToast('คัดลอกลิงก์แชร์สาธารณะเรียบร้อยแล้ว ส่งให้ผู้อื่นเปิดดูได้ทันที');
-            });
+            safeCopyTextToClipboard(input.value, 'คัดลอกลิงก์แชร์สาธารณะเรียบร้อยแล้ว ส่งให้ผู้อื่นเปิดดูได้ทันที');
+        }
+
+        function copyCurrentShareLink() {
+            const baseUrl = window.location.href.split('?')[0];
+            const shareUrl = currentViewedReportId && !window.location.href.includes('view=')
+                ? `${baseUrl}?view=${encodeURIComponent(currentViewedReportId)}`
+                : window.location.href;
+            safeCopyTextToClipboard(shareUrl, 'คัดลอกลิงก์รายงานปัจจุบันเรียบร้อยแล้ว');
         }
 
         function copyCurrentShareLink() {
@@ -8799,6 +9030,10 @@ create policy "Public insert access" on public.me_published_reports for insert w
         }
 
         function openSupabaseArchiveModal() {
+            if (!hasUserPermission('supabaseArchive')) {
+                showToast('คุณไม่มีสิทธิ์เข้าดูคลังรายงานออนไลน์');
+                return;
+            }
             const modal = document.getElementById('supabase-archive-modal');
             if (!modal) return;
             modal.classList.remove('hidden');
@@ -8807,9 +9042,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
             fetchSupabaseArchiveList();
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
-
-
-
 
         function closeSupabaseArchiveModal() {
             document.getElementById('supabase-archive-modal')?.classList.add('hidden');
@@ -8834,7 +9066,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
             if (container) container.innerHTML = `<div class="text-center py-10 text-slate-400">กำลังดึงรายการรายงานจากฐานข้อมูล...</div>`;
 
             try {
-                                const res = await fetch(`${cfg.url}/rest/v1/me_published_reports?select=id,title,subtitle,source_file,total_cases,summary_stats,created_at&order=created_at.desc&limit=100`, {
+                const res = await fetch(`${cfg.url}/rest/v1/me_published_reports?select=id,title,subtitle,source_file,total_cases,summary_stats,created_at&order=created_at.desc&limit=100`, {
                     headers: sbAuthHeaders(cfg)
                 });
                 if (!res.ok) {
@@ -8874,6 +9106,8 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 return;
             }
 
+            const canDelete = hasUserPermission('supabaseDelete');
+
             container.innerHTML = items.map(item => {
                 const st = item.summary_stats || {};
                 const dtStr = item.created_at ? new Date(item.created_at).toLocaleString('th-TH') : '-';
@@ -8892,8 +9126,8 @@ create policy "Public insert access" on public.me_published_reports for insert w
                                 <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">Harm (E-I): ${st.ei ?? '-'}</span>
                             </div>
                         </div>
-                                                <div class="flex items-center gap-2 shrink-0">
-                            <button onclick="deleteSupabaseReport('${item.id}')" class="px-3 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl border border-rose-200">🗑 ลบ</button>
+                        <div class="flex items-center gap-2 shrink-0">
+                            ${canDelete ? `<button onclick="deleteSupabaseReport('${item.id}')" class="px-3 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl border border-rose-200">🗑 ลบ</button>` : ''}
                             <button onclick="copySpecificReportUrl('${item.id}')" class="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl border border-slate-200">คัดลอกลิงก์</button>
                             <button onclick="closeSupabaseArchiveModal(); openSharedReportViewer('${item.id}');" class="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl shadow-sm">เปิดดูรายงานนี้</button>
                         </div>
@@ -8905,29 +9139,25 @@ create policy "Public insert access" on public.me_published_reports for insert w
         function copySpecificReportUrl(reportId) {
             const baseUrl = window.location.href.split('?')[0];
             const shareUrl = `${baseUrl}?view=${reportId}`;
-            navigator.clipboard.writeText(shareUrl).then(() => {
-                showToast('คัดลอกลิงก์แชร์รายงานนี้เรียบร้อยแล้ว');
-            });
+            safeCopyTextToClipboard(shareUrl, 'คัดลอกลิงก์แชร์รายงานนี้เรียบร้อยแล้ว');
         }
 
         async function loadSharedReportFromSupabase(reportId) {
             const cfg = getSupabaseConfig();
             if (!cfg.isReady) {
                 showToast('กรุณาตั้งค่า Supabase URL และ Anon Key เพื่อเปิดดูรายงานออนไลน์');
-                openSupabaseSaveModal();
                 return;
             }
 
             showToast('กำลังโหลดข้อมูลและรูปแบบกราฟจากฐานข้อมูล...');
             try {
-                                const res = await fetch(`${cfg.url}/rest/v1/me_published_reports?id=eq.${encodeURIComponent(reportId)}&select=*`, {
+                const res = await fetch(`${cfg.url}/rest/v1/me_published_reports?id=eq.${encodeURIComponent(reportId)}&select=*`, {
                     headers: sbAuthHeaders(cfg)
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const rows = await res.json();
                 if (!rows || rows.length === 0) {
                     showToast('ไม่พบข้อมูลรายงานรหัสนี้ในฐานข้อมูล'); viewerFail('ไม่พบรายงานรหัสนี้ในฐานข้อมูล');
-                    applyFilters();
                     return;
                 }
 
@@ -9016,7 +9246,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
             } catch (err) {
                 console.error(err);
                 showToast('เกิดข้อผิดพลาดในการโหลดรายงานจากฐานข้อมูล'); viewerFail('ไม่สามารถโหลดรายงานได้');
-                applyFilters();
             }
         }
 
@@ -9024,6 +9253,10 @@ create policy "Public insert access" on public.me_published_reports for insert w
         let _pendingDeleteCloseViewer = false;
 
         function deleteSupabaseReport(reportId, closeViewerAfter = false) {
+            if (!hasUserPermission('supabaseDelete')) {
+                showToast('คุณไม่มีสิทธิ์ลบรายงานออกจากฐานข้อมูล');
+                return;
+            }
             const cfg = getSupabaseConfig();
             if (!cfg.isReady) {
                 showToast('ยังไม่ได้ตั้งค่า Supabase');
@@ -9085,24 +9318,600 @@ create policy "Public insert access" on public.me_published_reports for insert w
             if (!currentViewedReportId) return;
             deleteSupabaseReport(currentViewedReportId, true);
         }
+
         function exitSharedViewerMode() {
             isSharedViewerMode = false;
+            document.documentElement.classList.remove('viewer-mode', 'viewer-loading');
             safeUpdateBrowserUrl(null);
             document.getElementById('shared-viewer-banner')?.classList.add('hidden');
             [1, 2, 3, 4, 5].forEach(n => document.getElementById(`tab-btn-${n}`)?.classList.remove('hidden'));
             document.querySelectorAll('[id^="widget-"]').forEach(w => w.classList.remove('hidden'));
-            clearAllData();
+            if (!currentLoggedInUser) {
+                showAuthGateScreen();
+            } else {
+                clearAllData();
+                applyUserPermissionsToUI();
+            }
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
+        // --- 13. AUTHENTICATION & USER PERMISSIONS ENGINE ---
+        const DEFAULT_USER_PERMISSIONS = {
+            supabaseArchive: true,     // สิทธิ์พื้นฐานสำหรับผู้สมัครสมาชิกใหม่: เข้าดูคลังข้อมูลออนไลน์เท่านั้น
+            uploadAndRead: false,      // อัปโหลดไฟล์ Excel เพื่อประมวลผล (ต้องเพิ่มสิทธิ์โดย Admin)
+            editWidgets: false,        // แก้ไขหัวข้อ / ซ่อน / ลบการ์ดกราฟ
+            customCharts: false,       // สร้างกราฟวิเคราะห์เอง (Tab 5)
+            onePageReport: false,      // สร้าง One-Page นำเสนอ
+            exportReport: false,       // ส่งออก Excel / พิมพ์ / บันทึกรูปกราฟ
+            supabaseSave: false,       // บันทึกขึ้นฐานข้อมูลและแชร์ลิงก์
+            supabaseDelete: false      // ลบรายงานออกจากฐานข้อมูล
+        };
+
+        const ADMIN_FULL_PERMISSIONS = {
+            supabaseArchive: true,
+            uploadAndRead: true,
+            editWidgets: true,
+            customCharts: true,
+            onePageReport: true,
+            exportReport: true,
+            supabaseSave: true,
+            supabaseDelete: true
+        };
+
+        const PERMISSION_CATALOG = [
+            { key: 'supabaseArchive', label: 'เข้าดูคลังข้อมูลออนไลน์ (สิทธิ์พื้นฐาน)' },
+            { key: 'uploadAndRead', label: 'อัปโหลดไฟล์ Excel เพื่อวิเคราะห์ผล' },
+            { key: 'editWidgets', label: 'แก้ไขหัวข้อ / ซ่อน / ลบกราฟ' },
+            { key: 'customCharts', label: 'สร้างกราฟวิเคราะห์เอง (Tab 5)' },
+            { key: 'onePageReport', label: 'สร้างรายงาน One-Page นำเสนอ' },
+            { key: 'exportReport', label: 'ส่งออก Excel / พิมพ์ / ดาวน์โหลดรูปภาพ' },
+            { key: 'supabaseSave', label: 'บันทึกขึ้นฐานข้อมูล & แชร์ลิงก์' },
+            { key: 'supabaseDelete', label: 'ลบรายงานในฐานข้อมูล' }
+        ];
+
+        let currentLoggedInUser = null;
+        let usersDirectoryCache = [];
+
+        function getLocalUsersStore() {
+            let users = [];
+            try {
+                users = JSON.parse(localStorage.getItem('me_local_users_v1') || '[]');
+            } catch (e) { users = []; }
+            if (!Array.isArray(users) || !users.some(u => u.username === 'admin')) {
+                const defaultAdmin = {
+                    username: 'admin',
+                    password: 'admin1234',
+                    full_name: 'ผู้ดูแลระบบหลัก (Admin)',
+                    role: 'admin',
+                    permissions: { ...ADMIN_FULL_PERMISSIONS }
+                };
+                users = [defaultAdmin, ...(Array.isArray(users) ? users.filter(u => u.username !== 'admin') : [])];
+                localStorage.setItem('me_local_users_v1', JSON.stringify(users));
+            }
+            return users;
+        }
+
+        function saveLocalUsersStore(users) {
+            localStorage.setItem('me_local_users_v1', JSON.stringify(users));
+        }
+
+        function hasUserPermission(permKey) {
+            if (isSharedViewerMode) return true; // หน้าแชร์ลิงก์ดูได้ทุกคน
+            if (!currentLoggedInUser) return false;
+            if (currentLoggedInUser.role === 'admin') return true;
+            return Boolean(currentLoggedInUser.permissions && currentLoggedInUser.permissions[permKey]);
+        }
+
+        function applyUserPermissionsToUI() {
+            if (isSharedViewerMode) return;
+            const root = document.documentElement;
+            const user = currentLoggedInUser;
+            const badge = document.getElementById('header-user-badge');
+            const nameEl = document.getElementById('header-user-name');
+            const roleEl = document.getElementById('header-user-role');
+            const adminBtn = document.getElementById('btn-admin-users');
+            const logoutBtn = document.getElementById('btn-top-logout');
+
+            if (!user) {
+                badge?.classList.add('hidden');
+                adminBtn?.classList.add('hidden');
+                logoutBtn?.classList.add('hidden');
+                return;
+            }
+
+            badge?.classList.remove('hidden');
+            logoutBtn?.classList.remove('hidden');
+            if (nameEl) nameEl.textContent = user.full_name || user.username;
+            if (roleEl) {
+                const isAdm = user.role === 'admin';
+                roleEl.textContent = isAdm ? 'ADMIN' : 'USER';
+                roleEl.className = isAdm
+                    ? 'px-1.5 py-0.2 text-[10px] font-extrabold rounded bg-indigo-600 text-white'
+                    : 'px-1.5 py-0.2 text-[10px] font-bold rounded bg-sky-100 text-sky-800';
+            }
+            adminBtn?.classList.toggle('hidden', user.role !== 'admin');
+
+            root.classList.toggle('perm-no-edit-widgets', !hasUserPermission('editWidgets'));
+            root.classList.toggle('perm-no-custom-charts', !hasUserPermission('customCharts'));
+            root.classList.toggle('perm-no-onepage', !hasUserPermission('onePageReport'));
+            root.classList.toggle('perm-no-export', !hasUserPermission('exportReport'));
+            root.classList.toggle('perm-no-supabase-save', !hasUserPermission('supabaseSave'));
+            root.classList.toggle('perm-no-supabase-archive', !hasUserPermission('supabaseArchive'));
+
+            const canUpload = hasUserPermission('uploadAndRead');
+            document.getElementById('btn-top-upload')?.classList.toggle('hidden', !canUpload);
+            document.getElementById('btn-landing-upload')?.classList.toggle('hidden', !canUpload);
+            const landingDesc = document.getElementById('landing-desc-text');
+            if (landingDesc) {
+                landingDesc.innerHTML = canUpload
+                    ? `กรุณาอัปโหลดไฟล์ Excel (<code class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-800 font-semibold">.xlsx</code>, <code class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-800 font-semibold">.xls</code> หรือ <code class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-800 font-semibold">.csv</code>) หรือเปิดดูรายงานจากฐานข้อมูลออนไลน์`
+                    : `บัญชีของคุณได้รับสิทธิ์พื้นฐานในการเปิดดูรายงานจากฐานข้อมูลออนไลน์ คลิกปุ่มด้านล่างเพื่อเลือกดูรายงาน (หากต้องการสิทธิ์อัปโหลดไฟล์ กรุณาติดต่อ Admin)`;
+            }
+        }
+
+        function switchAuthTab(tab) {
+            const loginForm = document.getElementById('auth-login-form');
+            const regForm = document.getElementById('auth-register-form');
+            const forgotForm = document.getElementById('auth-forgot-form');
+            const tabLogin = document.getElementById('auth-tab-login');
+            const tabReg = document.getElementById('auth-tab-register');
+            document.getElementById('login-error-msg')?.classList.add('hidden');
+            document.getElementById('reg-error-msg')?.classList.add('hidden');
+            document.getElementById('forgot-msg-box')?.classList.add('hidden');
+
+            loginForm?.classList.add('hidden');
+            regForm?.classList.add('hidden');
+            forgotForm?.classList.add('hidden');
+
+            if (tab === 'REGISTER') {
+                regForm?.classList.remove('hidden');
+                if (tabReg) tabReg.className = 'py-3 text-emerald-700 bg-white border-b-2 border-emerald-600 transition-colors';
+                if (tabLogin) tabLogin.className = 'py-3 text-slate-500 hover:text-slate-800 transition-colors';
+            } else if (tab === 'FORGOT') {
+                forgotForm?.classList.remove('hidden');
+                if (tabLogin) tabLogin.className = 'py-3 text-slate-500 hover:text-slate-800 transition-colors';
+                if (tabReg) tabReg.className = 'py-3 text-slate-500 hover:text-slate-800 transition-colors';
+            } else {
+                loginForm?.classList.remove('hidden');
+                if (tabLogin) tabLogin.className = 'py-3 text-medical-700 bg-white border-b-2 border-medical-700 transition-colors';
+                if (tabReg) tabReg.className = 'py-3 text-slate-500 hover:text-slate-800 transition-colors';
+            }
+        }
+
+        async function handleAuthForgotPassword(event) {
+            event.preventDefault();
+            const username = (document.getElementById('forgot-username')?.value || '').trim().toLowerCase();
+            const fullName = (document.getElementById('forgot-fullname')?.value || '').trim().toLowerCase();
+            const newPassword = (document.getElementById('forgot-new-password')?.value || '').trim();
+            const msgBox = document.getElementById('forgot-msg-box');
+            const btn = document.getElementById('btn-auth-forgot-submit');
+
+            if (btn) btn.disabled = true;
+            try {
+                const users = await syncFetchAllUsers();
+                const target = users.find(u => u.username.toLowerCase() === username);
+                if (!target) {
+                    if (msgBox) {
+                        msgBox.className = 'p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold text-xs';
+                        msgBox.textContent = 'ไม่พบชื่อผู้ใช้ (Username) นี้ในระบบ';
+                        msgBox.classList.remove('hidden');
+                    }
+                    return;
+                }
+                const storedName = String(target.full_name || '').trim().toLowerCase();
+                if (!storedName || storedName !== fullName) {
+                    if (msgBox) {
+                        msgBox.className = 'p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold text-xs';
+                        msgBox.textContent = 'ชื่อ-นามสกุลไม่ตรงกับข้อมูลที่ลงทะเบียนไว้ กรุณาตรวจสอบหรือติดต่อ Admin';
+                        msgBox.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                target.password = newPassword;
+                saveLocalUsersStore(users);
+                await syncUpsertUserToSupabase(target);
+
+                if (msgBox) {
+                    msgBox.className = 'p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold text-xs';
+                    msgBox.textContent = '✓ ตั้งรหัสผ่านใหม่เรียบร้อยแล้ว กำลังกลับไปหน้าเข้าสู่ระบบ...';
+                    msgBox.classList.remove('hidden');
+                }
+                document.getElementById('forgot-new-password').value = '';
+                setTimeout(() => {
+                    switchAuthTab('LOGIN');
+                    const loginUserIn = document.getElementById('login-username');
+                    if (loginUserIn) loginUserIn.value = target.username;
+                }, 1400);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function handleAuthRegister(event) {
+            event.preventDefault();
+            const fullName = (document.getElementById('reg-fullname')?.value || '').trim();
+            const username = (document.getElementById('reg-username')?.value || '').trim().toLowerCase();
+            const password = (document.getElementById('reg-password')?.value || '').trim();
+            const errEl = document.getElementById('reg-error-msg');
+            const btn = document.getElementById('btn-auth-reg-submit');
+
+            if (!/^[a-z0-9_.-]{3,30}$/.test(username)) {
+                if (errEl) {
+                    errEl.textContent = 'Username ต้องเป็นภาษาอังกฤษตัวเล็ก ตัวเลข หรือ _ . - ความยาว 3-30 ตัวอักษร';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            if (btn) btn.disabled = true;
+            try {
+                const users = await syncFetchAllUsers();
+                if (users.some(u => u.username.toLowerCase() === username)) {
+                    if (errEl) {
+                        errEl.textContent = 'ชื่อผู้ใช้นี้มีในระบบแล้ว กรุณาใช้ชื่ออื่น';
+                        errEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                // สิทธิ์เริ่มต้น: เข้าดูคลังข้อมูลออนไลน์เท่านั้น
+                const newUser = {
+                    username,
+                    password,
+                    full_name: fullName || username,
+                    role: 'user',
+                    permissions: { ...DEFAULT_USER_PERMISSIONS },
+                    created_at: new Date().toISOString()
+                };
+
+                users.push(newUser);
+                saveLocalUsersStore(users);
+                await syncUpsertUserToSupabase(newUser);
+
+                currentLoggedInUser = newUser;
+                sessionStorage.setItem('me_active_session_user', JSON.stringify(newUser));
+                hideAuthGateScreen();
+                applyUserPermissionsToUI();
+                applyFilters();
+                showToast('สมัครสมาชิกสำเร็จ! คุณได้รับสิทธิ์พื้นฐานในการเข้าดูคลังข้อมูลออนไลน์');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function handleAuthLogout() {
+            currentLoggedInUser = null;
+            sessionStorage.removeItem('me_active_session_user');
+            clearAllData();
+            applyUserPermissionsToUI();
+            showAuthGateScreen();
+            showToast('ออกจากระบบเรียบร้อยแล้ว');
+        }
+
+        // --- ADMIN USER PERMISSIONS MANAGEMENT UI ---
+        async function openUserManagementModal() {
+            if (!currentLoggedInUser || currentLoggedInUser.role !== 'admin') {
+                showToast('เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่เข้าหน้านี้ได้');
+                return;
+            }
+            document.getElementById('user-management-modal')?.classList.remove('hidden');
+            await syncFetchAllUsers();
+            renderUserManagementTable();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function closeUserManagementModal() {
+            document.getElementById('user-management-modal')?.classList.add('hidden');
+        }
+
+        function copyUserSqlSetup() {
+            const sql = document.getElementById('um-sql-code')?.textContent || '';
+            safeCopyTextToClipboard(sql, 'คัดลอกคำสั่ง SQL ตารางผู้ใช้งานเรียบร้อยแล้ว');
+        }
+
+        function renderUserManagementTable() {
+            const tbody = document.getElementById('um-users-tbody');
+            if (!tbody) return;
+
+            tbody.innerHTML = usersDirectoryCache.map(u => {
+                const isAdmin = u.role === 'admin';
+                const perms = isAdmin ? ADMIN_FULL_PERMISSIONS : { ...DEFAULT_USER_PERMISSIONS, ...(u.permissions || {}) };
+                return `
+                    <tr class="hover:bg-slate-50 align-top">
+                        <td class="py-3 px-3 border-r border-slate-200 space-y-1">
+                            <div class="font-bold text-slate-900">${escapeOnePageHtml(u.full_name || u.username)}</div>
+                            <div class="text-[11px] font-mono text-slate-600">User: <strong class="text-slate-900">${escapeOnePageHtml(u.username)}</strong></div>
+                            <div class="flex items-center gap-1 text-[11px] font-mono bg-amber-50 border border-amber-200 px-2 py-0.5 rounded text-amber-950">
+                                <span>Pass:</span>
+                                <strong class="select-all">${escapeOnePageHtml(u.password || '')}</strong>
+                                <button type="button" onclick="adminResetUserPassword('${escapeOnePageHtml(u.username)}')" class="ml-auto text-[10px] font-sans font-bold text-indigo-700 hover:underline" title="เปลี่ยนรหัสผ่านให้ผู้ใช้นี้">แก้ไข</button>
+                            </div>
+                        </td>
+                        <td class="py-3 px-2.5 text-center border-r border-slate-200">
+                            ${u.username === 'admin'
+                                ? `<span class="px-2 py-0.5 text-[10px] font-extrabold rounded bg-indigo-600 text-white">ADMIN หลัก</span>`
+                                : `<select onchange="adminChangeUserRole('${escapeOnePageHtml(u.username)}', this.value)" class="bg-white border border-slate-300 rounded px-2 py-1 text-[11px] font-bold">
+                                    <option value="user" ${!isAdmin ? 'selected' : ''}>User ทั่วไป</option>
+                                    <option value="admin" ${isAdmin ? 'selected' : ''}>Admin (ทำได้ทุกอย่าง)</option>
+                                   </select>`
+                            }
+                        </td>
+                        <td class="py-3 px-3 border-r border-slate-200">
+                            ${isAdmin
+                                ? `<span class="text-indigo-700 font-bold text-[11px]">✓ สิทธิ์ผู้ดูแลระบบ (ทำได้ทุกอย่างในเว็บแอป)</span>`
+                                : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                    ${PERMISSION_CATALOG.map(p => `
+                                        <label class="flex items-center gap-1.5 text-[11px] bg-slate-50 hover:bg-indigo-50/60 px-2 py-1 rounded border border-slate-200 cursor-pointer">
+                                            <input type="checkbox" ${perms[p.key] ? 'checked' : ''} onchange="adminToggleUserPermission('${escapeOnePageHtml(u.username)}', '${p.key}', this.checked)" class="rounded text-indigo-600">
+                                            <span class="text-slate-800">${p.label}</span>
+                                        </label>
+                                    `).join('')}
+                                   </div>`
+                            }
+                        </td>
+                        <td class="py-3 px-2.5 text-center">
+                            ${u.username === 'admin'
+                                ? `<span class="text-[10px] text-slate-400">ป้องกันการลบ</span>`
+                                : `<button onclick="adminDeleteUser('${escapeOnePageHtml(u.username)}')" class="px-2.5 py-1 text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg">ลบผู้ใช้</button>`
+                            }
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function adminResetUserPassword(username) {
+            const user = usersDirectoryCache.find(u => u.username === username);
+            if (!user) return;
+            const cell = event?.target?.closest('div');
+            if (!cell) return;
+            const currentPass = user.password || '';
+            cell.innerHTML = `
+                <input type="text" id="um-edit-pass-${username}" value="${escapeOnePageHtml(currentPass)}" class="w-24 bg-white border border-indigo-400 rounded px-1.5 py-0.5 text-[11px] font-mono text-slate-900">
+                <button type="button" onclick="saveAdminEditedPassword('${escapeOnePageHtml(username)}')" class="px-1.5 py-0.5 bg-emerald-600 text-white rounded text-[10px] font-sans font-bold">บันทึก</button>
+                <button type="button" onclick="renderUserManagementTable()" class="px-1 py-0.5 bg-slate-200 text-slate-700 rounded text-[10px] font-sans">ยกเลิก</button>
+            `;
+            document.getElementById(`um-edit-pass-${username}`)?.focus();
+        }
+
+        async function saveAdminEditedPassword(username) {
+            const input = document.getElementById(`um-edit-pass-${username}`);
+            const newPass = (input?.value || '').trim();
+            if (!newPass || newPass.length < 4) {
+                showToast('รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร');
+                return;
+            }
+            const user = usersDirectoryCache.find(u => u.username === username);
+            if (!user) return;
+            user.password = newPass;
+            saveLocalUsersStore(usersDirectoryCache);
+            await syncUpsertUserToSupabase(user);
+            if (currentLoggedInUser && currentLoggedInUser.username === username) {
+                currentLoggedInUser = user;
+                sessionStorage.setItem('me_active_session_user', JSON.stringify(user));
+            }
+            renderUserManagementTable();
+            showToast(`อัปเดตรหัสผ่านของ ${username} เรียบร้อยแล้ว`);
+        }
+
+        function showAuthGateScreen() {
+            document.getElementById('auth-gate-screen')?.classList.remove('hidden');
+            switchAuthTab('LOGIN');
+        }
+
+        function hideAuthGateScreen() {
+            document.getElementById('auth-gate-screen')?.classList.add('hidden');
+        }
+
+        async function syncFetchAllUsers() {
+            const localUsers = getLocalUsersStore();
+            const cfg = getSupabaseConfig();
+            if (!cfg.isReady) {
+                usersDirectoryCache = localUsers;
+                return localUsers;
+            }
+            try {
+                const res = await fetch(`${cfg.url}/rest/v1/me_app_users?select=*&order=created_at.asc`, {
+                    headers: sbAuthHeaders(cfg)
+                });
+                if (!res.ok) {
+                    usersDirectoryCache = localUsers;
+                    return localUsers;
+                }
+                const remoteUsers = await res.json();
+                if (!Array.isArray(remoteUsers) || remoteUsers.length === 0) {
+                    for (const lu of localUsers) {
+                        await syncUpsertUserToSupabase(lu);
+                    }
+                    usersDirectoryCache = localUsers;
+                    return localUsers;
+                }
+                const mergedMap = {};
+                localUsers.forEach(u => { mergedMap[u.username] = u; });
+                remoteUsers.forEach(u => {
+                    mergedMap[u.username] = {
+                        ...u,
+                        permissions: u.role === 'admin'
+                            ? { ...ADMIN_FULL_PERMISSIONS }
+                            : { ...DEFAULT_USER_PERMISSIONS, ...(u.permissions || {}) }
+                    };
+                });
+                const mergedList = Object.values(mergedMap);
+                saveLocalUsersStore(mergedList);
+                usersDirectoryCache = mergedList;
+                return mergedList;
+            } catch (e) {
+                usersDirectoryCache = localUsers;
+                return localUsers;
+            }
+        }
+
+        async function syncUpsertUserToSupabase(userObj) {
+            const cfg = getSupabaseConfig();
+            if (!cfg.isReady || !userObj) return;
+            try {
+                await fetch(`${cfg.url}/rest/v1/me_app_users`, {
+                    method: 'POST',
+                    headers: sbAuthHeaders(cfg, {
+                        'Content-Type': 'application/json',
+                        'Prefer': 'resolution=merge-duplicates,return=minimal'
+                    }),
+                    body: JSON.stringify({
+                        username: userObj.username,
+                        password: userObj.password,
+                        full_name: userObj.full_name || userObj.username,
+                        role: userObj.role || 'user',
+                        permissions: userObj.permissions || DEFAULT_USER_PERMISSIONS
+                    })
+                });
+            } catch (e) {}
+        }
+
+        async function handleAuthLogin(event) {
+            event.preventDefault();
+            const username = (document.getElementById('login-username')?.value || '').trim().toLowerCase();
+            const password = (document.getElementById('login-password')?.value || '').trim();
+            const errEl = document.getElementById('login-error-msg');
+            const btn = document.getElementById('btn-auth-login-submit');
+
+            if (btn) btn.disabled = true;
+            try {
+                const users = await syncFetchAllUsers();
+                const found = users.find(u => u.username.toLowerCase() === username && u.password === password);
+                if (!found) {
+                    if (errEl) {
+                        errEl.textContent = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง';
+                        errEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+                currentLoggedInUser = found;
+                sessionStorage.setItem('me_active_session_user', JSON.stringify(found));
+                hideAuthGateScreen();
+                applyUserPermissionsToUI();
+                applyFilters();
+                showToast(`ยินดีต้อนรับ ${found.full_name || found.username}`);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function adminCreateNewUser() {
+            const fullName = (document.getElementById('um-new-fullname')?.value || '').trim();
+            const username = (document.getElementById('um-new-username')?.value || '').trim().toLowerCase();
+            const password = (document.getElementById('um-new-password')?.value || '').trim();
+
+            if (!username || !password) {
+                showToast('กรุณากรอก Username และ Password ให้ครบถ้วน');
+                return;
+            }
+            if (usersDirectoryCache.some(u => u.username.toLowerCase() === username)) {
+                showToast('มี Username นี้อยู่ในระบบแล้ว');
+                return;
+            }
+
+            const newUser = {
+                username,
+                password,
+                full_name: fullName || username,
+                role: 'user',
+                permissions: { ...DEFAULT_USER_PERMISSIONS },
+                created_at: new Date().toISOString()
+            };
+
+            usersDirectoryCache.push(newUser);
+            saveLocalUsersStore(usersDirectoryCache);
+            await syncUpsertUserToSupabase(newUser);
+
+            document.getElementById('um-new-fullname').value = '';
+            document.getElementById('um-new-username').value = '';
+            document.getElementById('um-new-password').value = '';
+            renderUserManagementTable();
+            showToast(`สร้างผู้ใช้งาน "${username}" เรียบร้อยแล้ว`);
+        }
+
+        async function adminChangeUserRole(username, newRole) {
+            const user = usersDirectoryCache.find(u => u.username === username);
+            if (!user) return;
+            user.role = newRole;
+            if (newRole === 'admin') {
+                user.permissions = { ...ADMIN_FULL_PERMISSIONS };
+            } else {
+                user.permissions = { ...DEFAULT_USER_PERMISSIONS };
+            }
+            saveLocalUsersStore(usersDirectoryCache);
+            await syncUpsertUserToSupabase(user);
+            if (currentLoggedInUser && currentLoggedInUser.username === username) {
+                currentLoggedInUser = user;
+                sessionStorage.setItem('me_active_session_user', JSON.stringify(user));
+                applyUserPermissionsToUI();
+            }
+            renderUserManagementTable();
+            showToast(`อัปเดตบทบาทของ ${username} เรียบร้อยแล้ว`);
+        }
+
+        async function adminToggleUserPermission(username, permKey, isAllowed) {
+            const user = usersDirectoryCache.find(u => u.username === username);
+            if (!user) return;
+            if (!user.permissions) user.permissions = { ...DEFAULT_USER_PERMISSIONS };
+            user.permissions[permKey] = Boolean(isAllowed);
+            saveLocalUsersStore(usersDirectoryCache);
+            await syncUpsertUserToSupabase(user);
+            if (currentLoggedInUser && currentLoggedInUser.username === username) {
+                currentLoggedInUser = user;
+                sessionStorage.setItem('me_active_session_user', JSON.stringify(user));
+                applyUserPermissionsToUI();
+            }
+            showToast(`บันทึกสิทธิ์ของ ${username} เรียบร้อยแล้ว`);
+        }
+
+        async function adminDeleteUser(username) {
+            if (username === 'admin') return;
+            usersDirectoryCache = usersDirectoryCache.filter(u => u.username !== username);
+            saveLocalUsersStore(usersDirectoryCache);
+            const cfg = getSupabaseConfig();
+            if (cfg.isReady) {
+                try {
+                    await fetch(`${cfg.url}/rest/v1/me_app_users?username=eq.${encodeURIComponent(username)}`, {
+                        method: 'DELETE',
+                        headers: sbAuthHeaders(cfg)
+                    });
+                } catch (e) {}
+            }
+            renderUserManagementTable();
+            showToast(`ลบบัญชีผู้ใช้ ${username} เรียบร้อยแล้ว`);
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
             if (typeof lucide !== 'undefined') lucide.createIcons();
             initSupabaseFromLocalStorage();
+            getLocalUsersStore();
+
             const urlParams = new URLSearchParams(window.location.search);
             const sharedReportId = urlParams.get('view');
+
+            // 1. กรณีเปิดจากลิงก์แชร์ (?view=...) -> เข้าดูได้ทุกคนโดยไม่ต้อง Login
             if (sharedReportId) {
+                hideAuthGateScreen();
                 loadSharedReportFromSupabase(sharedReportId);
-            } else {
+                return;
+            }
+
+            // 2. กรณีเข้าใช้งานหน้าเว็บแอปปกติ -> ตรวจสอบสถานะ Login
+            let savedSession = null;
+            try {
+                savedSession = JSON.parse(sessionStorage.getItem('me_active_session_user') || 'null');
+            } catch (e) { savedSession = null; }
+
+            if (savedSession && savedSession.username) {
+                const users = await syncFetchAllUsers();
+                const freshUser = users.find(u => u.username === savedSession.username) || savedSession;
+                currentLoggedInUser = freshUser;
+                hideAuthGateScreen();
+                applyUserPermissionsToUI();
                 applyFilters();
+            } else {
+                showAuthGateScreen();
             }
         });
     </script>
@@ -9116,7 +9925,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
 
     function stripNum(s) { return String(s || '').replace(/^\s*\d+\s*[.)．、]\s*/, ''); }
 
-    // ตัดเลขลำดับหน้าชื่อกราฟ/แผนภูมิ
     let stripBusy = false;
     window.stripChartNumbers = function () {
         if (stripBusy) return;
@@ -9143,7 +9951,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
             <div class="vm-meta"></div>`;
     }
 
-    // ---------- ลิ้นชักด้านข้าง ----------
     function syncPanelSpace() {
         ROOT.classList.toggle('viewer-drawer-open', drawerEls.some(e => e.getClientRects().length > 0));
     }
@@ -9151,7 +9958,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
         if (window._viewerDrawersInit) return;
         window._viewerDrawersInit = true;
 
-        // ไม่ให้หน้าเลื่อนเมื่อเปิดลิ้นชัก
         const origScroll = Element.prototype.scrollIntoView;
         Element.prototype.scrollIntoView = function (...a) {
             if (this.classList && this.classList.contains('viewer-drawer')) return;
@@ -9207,7 +10013,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initDrawers);
     else initDrawers();
 
-    // ---------- เข้าสู่โหมดผู้ชมรายงาน ----------
     window.enterViewerMode = function (record, vis, ui) {
         vis = vis || {}; ui = ui || {};
         ROOT.classList.add('viewer-mode');
@@ -9217,13 +10022,11 @@ create policy "Public insert access" on public.me_published_reports for insert w
 
         buildMasthead(record);
 
-        // เฉพาะส่วนที่ผู้จัดทำเลือกไว้
         const chartsOn = Array.isArray(vis.charts) ? vis.charts.length > 0 : true;
         const customOn = vis.custom !== false && Array.isArray(customChartConfigs) && customChartConfigs.some(c => !c.hidden);
         const show = { 1: chartsOn, 2: vis.pivot !== false, 3: vis.heatmap !== false, 4: vis.ptc !== false, 5: customOn };
         for (let i = 1; i <= 5; i++) $(`tab-content-${i}`)?.classList.toggle('hidden', !show[i]);
 
-        // ทะเบียนอุบัติการณ์
         const logBtn = $('btn-toggle-incident-log');
         const logCard = logBtn ? logBtn.closest('#dashboard-workspace > div') : null;
         if (logCard) {
@@ -9235,18 +10038,15 @@ create policy "Public insert access" on public.me_published_reports for insert w
             }
         }
 
-        // ซ่อนส่วนที่ไม่ได้อยู่ในรายการเลือก
         $('btn-toggle-pareto3d')?.closest('#dashboard-workspace .overflow-hidden')?.classList.add('viewer-hide');
         $('pivot-hide-leaf-nums')?.closest('label')?.classList.add('viewer-hide');
         $('heatmap-row-dim')?.closest('.bg-slate-50')?.classList.add('viewer-hide');
 
-        // คืนค่าตัวกรองที่ผู้จัดทำบันทึกไว้
         [['chart8-cpm-filter', ui.chart8CpmFilter], ['chart13-cpm-filter', ui.chart13CpmFilter]].forEach(([id, v]) => {
             const el = $(id);
             if (el && v && [...el.options].some(o => o.value === v)) el.value = v;
         });
 
-        // วาดใหม่ทุกส่วนเมื่อแสดงพร้อมกัน
         [renderCharts, renderPivotTable, renderInteractiveHeatmap, renderPTCRecommendations, renderCustomChartsGrid, renderTable]
             .forEach(fn => { try { fn(); } catch (e) { console.warn(e); } });
 
@@ -9269,7 +10069,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
         ROOT.classList.add('viewer-loading');
     };
 
-    // เปิดจากคลังรายงาน: เปิดแท็บใหม่เป็นหน้าอ่านอย่างเดียว
     window.openSharedReportViewer = function (id) {
         if (/^https?:$/.test(location.protocol)) {
             window.open(`${location.href.split('?')[0].split('#')[0]}?view=${encodeURIComponent(id)}`, '_blank');
@@ -9278,7 +10077,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
         }
     };
 
-    // ---------- ปุ่มเปิด/ปิดตัวกรอง (ค่าเริ่มต้น: ซ่อน) ----------
     window.toggleViewerFilters = function () {
         const open = ROOT.classList.toggle('viewer-show-filters');
         const btn = $('btn-viewer-filters');
@@ -9287,7 +10085,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
         btn.querySelector('span').textContent = open ? 'ซ่อนตัวกรอง' : 'แสดงตัวกรอง';
     };
 
-    // ---------- ปุ่มที่ 1: พิมพ์ ----------
     window.viewerPrint = function () {
         const old = document.title;
         document.title = window._viewerRecord?.title || old;
@@ -9298,7 +10095,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
         }, 80);
     };
 
-    // ---------- ปุ่มที่ 2: ดาวน์โหลดข้อมูล ----------
     window.viewerDownloadData = function () {
         const rows = (typeof rawData !== 'undefined' && rawData.length) ? rawData : filteredData;
         if (!rows || !rows.length) { showToast('ไม่มีข้อมูลสำหรับดาวน์โหลด'); return; }
@@ -9342,7 +10138,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
         showToast(`ดาวน์โหลดข้อมูล ${rows.length} รายการเรียบร้อยแล้ว`);
     };
 
-    // ---------- ปุ่มที่ 3: เซฟภาพ ----------
     window.viewerSaveImage = async function (ev) {
         if (typeof html2canvas === 'undefined') { showToast('ไม่พบไลบรารีบันทึกภาพ กรุณาตรวจสอบอินเทอร์เน็ต'); return; }
         const el = $('dashboard-workspace');
@@ -9378,7 +10173,6 @@ create policy "Public insert access" on public.me_published_reports for insert w
         }
     };
 })();
-
 </script>
 
 <iframe id="hidden-print-frame" style="position: fixed; right: 0px; bottom: 0px; width: 0px; height: 0px; border: 0px;"></iframe>
