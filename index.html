@@ -9,7 +9,7 @@
     <!-- Google Fonts: Sarabun & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Sarabun:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&amp;family=IBM+Plex+Sans+Thai:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700&amp;family=Kanit:wght@300;400;500;600;700&amp;family=Prompt:wght@300;400;500;600;700&amp;family=Sarabun:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest" crossorigin="anonymous"></script>
     <!-- Chart.js & DataLabels Plugin -->
@@ -249,19 +249,68 @@ html.perm-no-export [onclick^="downloadSingleChart"] { display: none !important;
 html.perm-no-supabase-save #btn-top-supabase-save { display: none !important; }
 html.perm-no-supabase-archive #btn-top-supabase-browse,
 html.perm-no-supabase-archive #btn-landing-archive { display: none !important; }
+
+/* ================= ADMIN THEME STUDIO & AMBIENT ANIMATIONS ================= */
+@keyframes floatAmbient {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-18px) rotate(8deg); }
+}
+@keyframes pulseRingAmbient {
+    0% { transform: scale(0.85); opacity: 0.55; }
+    50% { transform: scale(1.15); opacity: 0.2; }
+    100% { transform: scale(0.85); opacity: 0.55; }
+}
+@keyframes auroraShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+.ambient-float-item {
+    animation: floatAmbient 6s ease-in-out infinite;
+}
+.ambient-pulse-item {
+    animation: pulseRingAmbient 5s ease-in-out infinite;
+}
+.ambient-aurora-bg {
+    background-size: 200% 200% !important;
+    animation: auroraShift 12s ease infinite;
+}
+.pattern-dots {
+    background-image: radial-gradient(rgba(14, 165, 233, 0.22) 1.5px, transparent 1.5px);
+    background-size: 22px 22px;
+}
+.pattern-grid {
+    background-image: linear-gradient(to right, rgba(14, 165, 233, 0.12) 1px, transparent 1px),
+                      linear-gradient(to bottom, rgba(14, 165, 233, 0.12) 1px, transparent 1px);
+    background-size: 28px 28px;
+}
+.pattern-diagonal {
+    background-image: repeating-linear-gradient(45deg, rgba(2, 132, 199, 0.08) 0, rgba(2, 132, 199, 0.08) 2px, transparent 2px, transparent 14px);
+}
+.pattern-waves {
+    background-image: radial-gradient(circle at 100% 50%, transparent 20%, rgba(14, 165, 233, 0.09) 21%, rgba(14, 165, 233, 0.09) 34%, transparent 35%, transparent),
+                      radial-gradient(circle at 0% 50%, transparent 20%, rgba(14, 165, 233, 0.09) 21%, rgba(14, 165, 233, 0.09) 34%, transparent 35%, transparent);
+    background-size: 40px 40px;
+}
     </style>
 </head>
 <body class="text-slate-800 antialiased selection:bg-medical-100 selection:text-medical-900">
 
     <!-- AUTH GATE: LOGIN & REGISTER SCREEN (SHOWN WHEN NOT LOGGED IN AND NOT VIEWING SHARED LINK) -->
     <div id="auth-gate-screen" class="fixed inset-0 z-[80] bg-gradient-to-br from-slate-900 via-medical-900 to-slate-900 flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
-            <div class="bg-medical-800 px-6 py-6 text-white text-center space-y-2">
-                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white/15 border border-white/25 text-white font-extrabold text-2xl shadow-inner">
-                    ME
+        <!-- Ambient Animation Layer for Login -->
+        <div id="auth-ambient-layer" class="pointer-events-none fixed inset-0 overflow-hidden z-0"></div>
+
+        <div id="auth-card-container" class="relative z-10 bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div id="auth-header-box" class="bg-medical-800 px-6 py-7 text-white text-center space-y-2.5">
+                <div id="auth-logo-wrapper" class="flex justify-center">
+                    <div id="auth-default-badge" class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white/15 border border-white/25 text-white font-extrabold text-2xl shadow-inner">
+                        ME
+                    </div>
+                    <img id="auth-custom-img" src="" alt="Logo" class="hidden object-contain rounded-xl mx-auto">
                 </div>
-                <h1 class="text-lg sm:text-xl font-bold leading-snug">ระบบวิเคราะห์ความคลาดเคลื่อนทางยา</h1>
-                <p class="text-xs text-sky-200">Medication Error Analytics • กรุณาเข้าสู่ระบบเพื่อใช้งาน</p>
+                <h1 id="auth-main-title" class="text-lg sm:text-xl font-bold leading-snug">ระบบวิเคราะห์ความคลาดเคลื่อนทางยา</h1>
+                <p id="auth-sub-title" class="text-xs text-sky-200">Medication Error Analytics • กรุณาเข้าสู่ระบบเพื่อใช้งาน</p>
             </div>
 
             <!-- Tabs: Login / Register -->
@@ -275,24 +324,23 @@ html.perm-no-supabase-archive #btn-landing-archive { display: none !important; }
             </div>
 
             <!-- Login Form -->
-            <form id="auth-login-form" onsubmit="handleAuthLogin(event)" class="p-6 space-y-4 text-xs">
+            <form id="auth-login-form" onsubmit="handleAuthLogin(event)" class="p-6 pb-7 space-y-4 text-xs">
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">ชื่อผู้ใช้ (Username)</label>
+                    <label class="block font-bold text-slate-700 mb-1.5">ชื่อผู้ใช้ (Username)</label>
                     <input type="text" id="login-username" required autocomplete="username" placeholder="กรอกชื่อผู้ใช้..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-medical-600 focus:bg-white focus:outline-none">
                 </div>
                 <div>
-                    <div class="flex items-center justify-between mb-1">
+                    <div class="flex items-center justify-between mb-1.5">
                         <label class="font-bold text-slate-700">รหัสผ่าน (Password)</label>
                         <button type="button" onclick="switchAuthTab('FORGOT')" class="text-[11px] font-semibold text-medical-700 hover:underline">ลืมรหัสผ่าน?</button>
                     </div>
                     <input type="password" id="login-password" required autocomplete="current-password" placeholder="กรอกรหัสผ่าน..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-medical-600 focus:bg-white focus:outline-none">
                 </div>
                 <div id="login-error-msg" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold text-xs"></div>
-                <button type="submit" id="btn-auth-login-submit" class="w-full py-3 bg-medical-700 hover:bg-medical-800 text-white font-bold text-sm rounded-xl shadow-lg shadow-medical-700/20 transition-all">
-                    เข้าสู่ระบบ
-                </button>
-                <div class="pt-2 border-t border-slate-100 text-[11px] text-slate-400 text-center">
-                    <p>ผู้ที่สมัครสมาชิกใหม่จะได้รับสิทธิ์พื้นฐานในการเข้าดูคลังข้อมูลออนไลน์</p>
+                <div class="pt-1">
+                    <button type="submit" id="btn-auth-login-submit" class="w-full py-3 bg-medical-700 hover:bg-medical-800 text-white font-bold text-sm rounded-xl shadow-lg shadow-medical-700/20 transition-all">
+                        เข้าสู่ระบบ
+                    </button>
                 </div>
             </form>
 
@@ -366,15 +414,16 @@ html.perm-no-supabase-archive #btn-landing-archive { display: none !important; }
     </header>
 
     <!-- Top Navigation Bar -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
+    <header id="main-app-header" class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="bg-medical-700 text-white w-11 h-11 flex items-center justify-center rounded-xl shadow-sm">
+                <div id="main-default-badge" class="bg-medical-700 text-white w-11 h-11 flex items-center justify-center rounded-xl shadow-sm shrink-0">
                     <span class="text-lg font-extrabold tracking-tight leading-none">ME</span>
                 </div>
+                <img id="main-custom-logo" src="" alt="Header Logo" class="hidden object-contain rounded-xl shrink-0">
                 <div>
-                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">ระบบวิเคราะห์ความคลาดเคลื่อนทางยา (Medication Error Analytics)</h1>
-                    <p class="text-xs text-slate-500">Clinical Risk Management • Pareto 80/20 • Excel Hierarchical Pivot • One-Page Executive Report</p>
+                    <h1 id="main-header-title" class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">ระบบวิเคราะห์ความคลาดเคลื่อนทางยา (Medication Error Analytics)</h1>
+                    <p id="main-header-subtitle" class="text-xs text-slate-500">Clinical Risk Management • Pareto 80/20 • Excel Hierarchical Pivot • One-Page Executive Report</p>
                 </div>
             </div>
 
@@ -387,6 +436,12 @@ html.perm-no-supabase-archive #btn-landing-archive { display: none !important; }
                     <span id="header-user-name" class="font-bold text-slate-800">-</span>
                     <span id="header-user-role" class="px-1.5 py-0.2 text-[10px] font-bold rounded bg-medical-100 text-medical-800">User</span>
                 </div>
+
+                <!-- Admin Theme & Appearance Studio Button -->
+                <button id="btn-admin-theme" onclick="openAdminThemeStudioModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-fuchsia-800 bg-fuchsia-50 hover:bg-fuchsia-100 border border-fuchsia-200 rounded-xl transition-colors" title="จัดแต่งสี ลวดลาย ฟอนต์ รูปภาพ และภาพเคลื่อนไหวทั้งหน้า Login และหน้าหลัก">
+                    <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+                    <span>ตกแต่งหน้าเว็บ</span>
+                </button>
 
                 <!-- Admin User Permissions Management Button -->
                 <button id="btn-admin-users" onclick="openUserManagementModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition-colors" title="จัดการผู้ใช้งานและกำหนดสิทธิ์การเข้าถึง">
@@ -447,13 +502,19 @@ html.perm-no-supabase-archive #btn-landing-archive { display: none !important; }
         </div>
     </header>
 
+    <!-- Main App Ambient Animation Layer -->
+    <div id="main-ambient-layer" class="pointer-events-none fixed inset-0 overflow-hidden z-0 no-print"></div>
+
     <!-- CLEAN INITIAL LANDING SCREEN (SHOWN WHEN NO DATA UPLOADED YET) -->
-    <section id="empty-state-landing" class="max-w-3xl mx-auto px-4 py-16 sm:py-24 text-center space-y-6">
-        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-medical-100 text-medical-700 shadow-sm">
-            <i data-lucide="file-spreadsheet" class="w-8 h-8"></i>
+    <section id="empty-state-landing" class="relative z-10 max-w-3xl mx-auto px-4 py-16 sm:py-24 text-center space-y-6">
+        <div id="landing-hero-media-wrap" class="flex justify-center">
+            <div id="landing-default-icon" class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-medical-100 text-medical-700 shadow-sm">
+                <i data-lucide="file-spreadsheet" class="w-8 h-8"></i>
+            </div>
+            <img id="landing-custom-img" src="" alt="Landing Graphic" class="hidden object-contain rounded-2xl mx-auto shadow-sm">
         </div>
         <div class="space-y-2">
-            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">พร้อมวิเคราะห์ข้อมูลความคลาดเคลื่อนทางยา</h2>
+            <h2 id="landing-main-heading" class="text-2xl sm:text-3xl font-bold text-slate-900">พร้อมวิเคราะห์ข้อมูลความคลาดเคลื่อนทางยา</h2>
             <p id="landing-desc-text" class="text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
                 กรุณาอัปโหลดไฟล์ Excel (<code class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-800 font-semibold">.xlsx</code>, <code class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-800 font-semibold">.xls</code> หรือ <code class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-800 font-semibold">.csv</code>) หรือเปิดดูรายงานจากฐานข้อมูลออนไลน์
             </p>
@@ -584,8 +645,204 @@ create policy "Allow all users access" on public.me_app_users for all using (tru
         </div>
     </div>
 
+    <!-- ADMIN THEME & VISUAL CUSTOMIZATION STUDIO MODAL -->
+    <div id="admin-theme-studio-modal" class="fixed inset-0 z-[76] hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+            <div class="px-5 py-3.5 bg-gradient-to-r from-fuchsia-900 via-purple-900 to-indigo-900 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="palette" class="w-5 h-5 text-fuchsia-300"></i>
+                    <div>
+                        <h3 class="font-bold text-sm sm:text-base">Admin Theme &amp; Visual Studio (ตกแต่งหน้า Login และหน้าเข้าใช้งาน)</h3>
+                        <p class="text-[11px] text-fuchsia-200">ปรับแต่งสี ลวดลาย ฟอนต์ ข้อความ อัปโหลดรูปหรือวาดรูปเอง ปรับขนาด และเลือกภาพเคลื่อนไหวได้ครบวงจร</p>
+                    </div>
+                </div>
+                <button onclick="closeAdminThemeStudioModal()" class="p-1 text-fuchsia-200 hover:text-white rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Target Page Selector Tabs -->
+            <div class="px-5 py-2.5 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+                <div class="flex items-center gap-2">
+                    <button type="button" id="ts-tab-login" onclick="switchThemeStudioTarget('LOGIN')" class="px-3.5 py-1.5 rounded-xl font-bold bg-fuchsia-700 text-white shadow-xs transition-all">
+                        🔐 ตกแต่งหน้า Login
+                    </button>
+                    <button type="button" id="ts-tab-main" onclick="switchThemeStudioTarget('MAIN')" class="px-3.5 py-1.5 rounded-xl font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition-all">
+                        📊 ตกแต่งหน้าหลัก (หลัง Login)
+                    </button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="resetCurrentTargetTheme()" class="px-3 py-1.5 text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl font-semibold">
+                        รีเซ็ตหน้านี้เป็นค่าเริ่มต้น
+                    </button>
+                    <button type="button" onclick="saveAndApplyAdminTheme(true)" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-xs">
+                        ✓ บันทึกและซิงก์ขึ้นฐานข้อมูล
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-5 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs flex-1">
+                <!-- Left Column: Colors, Patterns, Fonts, Texts & Animations -->
+                <div class="lg:col-span-6 space-y-4">
+                    <!-- 1. Text & Font -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+                        <div class="font-bold text-slate-900 text-sm">1. ข้อความและรูปแบบฟอนต์ (Typography &amp; Text)</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">ฟอนต์หลัก:</label>
+                                <select id="ts-font-family" onchange="previewThemeStudioChanges()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold">
+                                    <option value="'Sarabun', sans-serif">Sarabun (มาตรฐานราชการ)</option>
+                                    <option value="'Prompt', sans-serif">Prompt (ทันสมัย อ่านง่าย)</option>
+                                    <option value="'Kanit', sans-serif">Kanit (หัวข้อเด่น ชัดเจน)</option>
+                                    <option value="'IBM Plex Sans Thai', sans-serif">IBM Plex Sans Thai (โมเดิร์น)</option>
+                                    <option value="'Chakra Petch', sans-serif">Chakra Petch (เทคโนโลยี/ดิจิทัล)</option>
+                                    <option value="'Inter', sans-serif">Inter (สากล)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">ขนาดหัวเรื่องหลัก:</label>
+                                <select id="ts-title-size" onchange="previewThemeStudioChanges()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold">
+                                    <option value="18px">เล็ก (18px)</option>
+                                    <option value="20px">ปกติ (20px)</option>
+                                    <option value="24px">กลาง (24px)</option>
+                                    <option value="28px">ใหญ่ (28px)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">ข้อความหัวเรื่องหลัก:</label>
+                            <input type="text" id="ts-title-text" oninput="previewThemeStudioChanges()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-slate-900">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">ข้อความคำโปรย / คำอธิบายรอง:</label>
+                            <input type="text" id="ts-subtitle-text" oninput="previewThemeStudioChanges()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800">
+                        </div>
+                    </div>
+
+                    <!-- 2. Colors & Patterns -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+                        <div class="font-bold text-slate-900 text-sm">2. ชุดสีและลวดลายพื้นหลัง (Colors &amp; Patterns)</div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">สีหลัก (Primary):</label>
+                                <input type="color" id="ts-primary-color" onchange="previewThemeStudioChanges()" class="w-full h-8 rounded cursor-pointer border border-slate-300">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">สีพื้นหลัง 1:</label>
+                                <input type="color" id="ts-bg-color1" onchange="previewThemeStudioChanges()" class="w-full h-8 rounded cursor-pointer border border-slate-300">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">สีพื้นหลัง 2 (ไล่สี):</label>
+                                <input type="color" id="ts-bg-color2" onchange="previewThemeStudioChanges()" class="w-full h-8 rounded cursor-pointer border border-slate-300">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">ลวดลายพื้นหลัง (Pattern):</label>
+                                <select id="ts-pattern" onchange="previewThemeStudioChanges()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold">
+                                    <option value="none">ไม่มีลวดลาย (เรียบหรู)</option>
+                                    <option value="pattern-dots">ลายจุด Polka Dots</option>
+                                    <option value="pattern-grid">ลายตารางกราฟ Grid</option>
+                                    <option value="pattern-diagonal">ลายเส้นทแยง Diagonal</option>
+                                    <option value="pattern-waves">ลายคลื่น Waves</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">ภาพเคลื่อนไหวตกแต่ง (Animation):</label>
+                                <select id="ts-animation" onchange="previewThemeStudioChanges()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold">
+                                    <option value="none">ปิดภาพเคลื่อนไหว</option>
+                                    <option value="pills">💊 ไอคอนยาและสัญลักษณ์การแพทย์ลอยตัว</option>
+                                    <option value="bubbles">🫧 ฟองอากาศ / วงแหวนแสงเคลื่อนไหว</option>
+                                    <option value="aurora">🌈 พื้นหลังไล่เฉดสีเคลื่อนไหว (Aurora)</option>
+                                    <option value="sparkles">✨ ประกายดาวระยิบระยับ</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Image Upload, Drawing Canvas & Size Resizer -->
+                <div class="lg:col-span-6 space-y-4">
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-bold text-slate-900 text-sm">3. รูปภาพโลโก้ / ภาพตกแต่ง (อัปโหลด หรือ วาดสร้างเอง)</span>
+                            <button type="button" onclick="clearThemeCustomImage()" class="px-2 py-1 text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg">
+                                ลบรูปภาพออก
+                            </button>
+                        </div>
+
+                        <!-- Mode Switcher: Upload vs Draw -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="file" id="ts-image-upload-input" accept="image/*" onchange="handleThemeImageUpload(event)" class="hidden">
+                            <button type="button" onclick="document.getElementById('ts-image-upload-input').click()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg shadow-xs">
+                                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                                <span>อัปโหลดรูปภาพจากเครื่อง</span>
+                            </button>
+                            <button type="button" onclick="toggleThemeDrawingPad()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold rounded-lg shadow-xs">
+                                <i data-lucide="brush" class="w-3.5 h-3.5"></i>
+                                <span>วาดรูป / แก้ไขภาพเอง</span>
+                            </button>
+                        </div>
+
+                        <!-- Interactive Drawing Pad -->
+                        <div id="ts-drawing-pad-box" class="bg-white border-2 border-dashed border-fuchsia-300 rounded-xl p-2.5 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-bold text-slate-700">สีพู่กัน:</span>
+                                    <input type="color" id="ts-brush-color" value="#0284c7" class="w-6 h-6 rounded cursor-pointer border-0">
+                                    <select id="ts-brush-size" class="bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5 font-semibold">
+                                        <option value="2">เส้นเล็ก (2px)</option>
+                                        <option value="5" selected>เส้นกลาง (5px)</option>
+                                        <option value="10">เส้นหนา (10px)</option>
+                                        <option value="18">ไฮไลท์ (18px)</option>
+                                    </select>
+                                    <button type="button" onclick="setThemeBrushEraser()" class="px-2 py-0.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded font-semibold">ยางลบ</button>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="clearThemeDrawCanvas()" class="px-2 py-0.5 bg-slate-100 hover:bg-rose-50 text-rose-700 border border-slate-300 rounded font-semibold">ล้างกระดาน</button>
+                                    <button type="button" onclick="applyDrawnCanvasAsImage()" class="px-2.5 py-0.5 bg-fuchsia-700 hover:bg-fuchsia-800 text-white font-bold rounded shadow-xs">ใช้ภาพที่วาดนี้</button>
+                                </div>
+                            </div>
+                            <div class="flex justify-center bg-slate-100/70 rounded-lg p-1.5 overflow-hidden">
+                                <canvas id="ts-draw-canvas" width="340" height="150" class="bg-white border border-slate-300 rounded-lg cursor-crosshair touch-none shadow-xs"></canvas>
+                            </div>
+                            <p class="text-[10px] text-slate-500 text-center">วาดภาพ โลโก้ หรือลวดลายด้วยเมาส์/นิ้ว แล้วกดปุ่ม <strong>"ใช้ภาพที่วาดนี้"</strong> (สามารถโหลดรูปที่อัปโหลดมาวาดทับต่อได้)</p>
+                        </div>
+
+                        <!-- Image Size Sliders -->
+                        <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+                            <div class="font-bold text-slate-800">📏 ปรับขนาดรูปภาพ (Image Resizer):</div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <div class="flex justify-between text-[11px] font-semibold text-slate-600">
+                                        <span>ความกว้าง (Width):</span>
+                                        <span id="ts-img-w-label" class="text-fuchsia-700 font-bold">96 px</span>
+                                    </div>
+                                    <input type="range" id="ts-img-width" min="36" max="420" value="96" oninput="updateThemeImgSizeLabels(); previewThemeStudioChanges();" class="w-full accent-fuchsia-700">
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-[11px] font-semibold text-slate-600">
+                                        <span>ความสูง (Height):</span>
+                                        <span id="ts-img-h-label" class="text-fuchsia-700 font-bold">96 px</span>
+                                    </div>
+                                    <input type="range" id="ts-img-height" min="36" max="320" value="96" oninput="updateThemeImgSizeLabels(); previewThemeStudioChanges();" class="w-full accent-fuchsia-700">
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-center pt-1">
+                                <div class="border border-dashed border-slate-300 rounded-xl p-2 bg-slate-50 min-h-[70px] flex items-center justify-center">
+                                    <img id="ts-preview-thumb" src="" alt="Preview" class="hidden object-contain rounded-lg">
+                                    <span id="ts-preview-empty" class="text-[11px] text-slate-400">ยังไม่ได้เลือกรูปภาพตกแต่ง</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- MAIN WORKSPACE (HIDDEN UNTIL FILE UPLOADED OR LOADED FROM DATABASE) -->
-    <main id="dashboard-workspace" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <main id="dashboard-workspace" class="relative z-10 hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
         <!-- Restorable Hidden Widgets Bar -->
         <div id="hidden-widgets-bar" class="hidden bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs no-print">
@@ -2876,16 +3133,17 @@ create policy "Public insert access" on public.me_published_reports for insert w
             const ei = filteredData.filter(d => ['E', 'F', 'G', 'H', 'I'].includes((d.severity || '').toUpperCase())).length;
             const pct = (n) => total > 0 ? `(${((n / total) * 100).toFixed(1)}%)` : '(0%)';
 
-            document.getElementById('kpi-total').textContent = total;
-            document.getElementById('kpi-total-sub').textContent = `จากทั้งหมด ${rawData.length} รายการในไฟล์`;
-            document.getElementById('kpi-nearmiss').textContent = ab;
-            document.getElementById('kpi-nearmiss-pct').textContent = pct(ab);
-            document.getElementById('kpi-level-c').textContent = c;
-            document.getElementById('kpi-level-c-pct').textContent = pct(c);
-            document.getElementById('kpi-level-d').textContent = dCnt;
-            document.getElementById('kpi-level-d-pct').textContent = pct(dCnt);
-            document.getElementById('kpi-harm').textContent = ei;
-            document.getElementById('kpi-harm-pct').textContent = pct(ei);
+            const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+            setTxt('kpi-total', total);
+            setTxt('kpi-total-sub', `จากทั้งหมด ${rawData.length} รายการในไฟล์`);
+            setTxt('kpi-nearmiss', ab);
+            setTxt('kpi-nearmiss-pct', pct(ab));
+            setTxt('kpi-level-c', c);
+            setTxt('kpi-level-c-pct', pct(c));
+            setTxt('kpi-level-d', dCnt);
+            setTxt('kpi-level-d-pct', pct(dCnt));
+            setTxt('kpi-harm', ei);
+            setTxt('kpi-harm-pct', pct(ei));
         }
 
         function getPriorityCardsHtmlPair() {
@@ -9205,13 +9463,14 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 document.getElementById('empty-state-landing')?.classList.add('hidden');
                 document.getElementById('dashboard-workspace')?.classList.remove('hidden');
                 document.getElementById('shared-viewer-banner')?.classList.remove('hidden');
-                document.getElementById('shared-viewer-title').textContent = record.title || 'รายงานจากฐานข้อมูล';
-                document.getElementById('shared-viewer-meta').textContent = `• ${record.subtitle || ''} (${rawData.length} รายการ)`;
 
-                document.getElementById('file-name-display').textContent = `รายงานออนไลน์: ${record.title}`;
-                document.getElementById('data-source-badge').textContent = `โหลดจากฐานข้อมูล (${rawData.length} รายการ)`;
-                document.getElementById('data-summary-text').textContent = `บันทึกเมื่อ ${new Date(record.created_at).toLocaleString('th-TH')}`;
-                document.getElementById('filter-count-pill').textContent = `กำลังแสดง ${filteredData.length} รายการ`;
+                const setElText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+                setElText('shared-viewer-title', record.title || 'รายงานจากฐานข้อมูล');
+                setElText('shared-viewer-meta', `• ${record.subtitle || ''} (${rawData.length} รายการ)`);
+                setElText('file-name-display', `รายงานออนไลน์: ${record.title}`);
+                setElText('data-source-badge', `โหลดจากฐานข้อมูล (${rawData.length} รายการ)`);
+                setElText('data-summary-text', `บันทึกเมื่อ ${new Date(record.created_at).toLocaleString('th-TH')}`);
+                setElText('filter-count-pill', `กำลังแสดง ${filteredData.length} รายการ`);
 
                 ['btn-top-onepage', 'btn-top-excel', 'btn-top-print'].forEach(id => {
                     document.getElementById(id)?.classList.remove('hidden');
@@ -9429,6 +9688,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
                     : 'px-1.5 py-0.2 text-[10px] font-bold rounded bg-sky-100 text-sky-800';
             }
             adminBtn?.classList.toggle('hidden', user.role !== 'admin');
+            document.getElementById('btn-admin-theme')?.classList.toggle('hidden', user.role !== 'admin');
 
             root.classList.toggle('perm-no-edit-widgets', !hasUserPermission('editWidgets'));
             root.classList.toggle('perm-no-custom-charts', !hasUserPermission('customCharts'));
@@ -9544,11 +9804,32 @@ create policy "Public insert access" on public.me_published_reports for insert w
             }
 
             if (btn) btn.disabled = true;
+            if (errEl) errEl.classList.add('hidden');
             try {
+                // ตรวจสอบชื่อผู้ใช้ซ้ำทั้งในฐานข้อมูลออนไลน์ Supabase และในเครื่อง (ไม่สนตัวพิมพ์เล็ก/ใหญ่)
+                const cfg = getSupabaseConfig();
+                if (cfg.isReady) {
+                    try {
+                        const checkRes = await fetch(`${cfg.url}/rest/v1/me_app_users?username=ilike.${encodeURIComponent(username)}&select=username`, {
+                            headers: sbAuthHeaders(cfg)
+                        });
+                        if (checkRes.ok) {
+                            const existingRemote = await checkRes.json();
+                            if (Array.isArray(existingRemote) && existingRemote.length > 0) {
+                                if (errEl) {
+                                    errEl.textContent = `ชื่อผู้ใช้ "${username}" ถูกใช้งานแล้ว กรุณาตั้งชื่อผู้ใช้ใหม่ที่ต่างออกไป`;
+                                    errEl.classList.remove('hidden');
+                                }
+                                return;
+                            }
+                        }
+                    } catch (e) {}
+                }
+
                 const users = await syncFetchAllUsers();
-                if (users.some(u => u.username.toLowerCase() === username)) {
+                if (users.some(u => u.username.toLowerCase() === username) || username === '__system_theme_config__') {
                     if (errEl) {
-                        errEl.textContent = 'ชื่อผู้ใช้นี้มีในระบบแล้ว กรุณาใช้ชื่ออื่น';
+                        errEl.textContent = `ชื่อผู้ใช้ "${username}" ถูกใช้งานแล้ว กรุณาตั้งชื่อผู้ใช้ใหม่ที่ต่างออกไป`;
                         errEl.classList.remove('hidden');
                     }
                     return;
@@ -9805,8 +10086,11 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 showToast('กรุณากรอก Username และ Password ให้ครบถ้วน');
                 return;
             }
-            if (usersDirectoryCache.some(u => u.username.toLowerCase() === username)) {
-                showToast('มี Username นี้อยู่ในระบบแล้ว');
+
+            // ตรวจสอบชื่อผู้ใช้ซ้ำทั้งในเครื่องและบน Supabase ก่อนสร้าง
+            const latestUsers = await syncFetchAllUsers();
+            if (latestUsers.some(u => u.username.toLowerCase() === username) || username === '__system_theme_config__') {
+                showToast(`ชื่อผู้ใช้ "${username}" มีในระบบแล้ว ห้ามตั้งชื่อซ้ำกัน`);
                 return;
             }
 
@@ -9882,9 +10166,452 @@ create policy "Public insert access" on public.me_published_reports for insert w
             showToast(`ลบบัญชีผู้ใช้ ${username} เรียบร้อยแล้ว`);
         }
 
+        // --- 14. ADMIN THEME & APPEARANCE STUDIO (LOGIN & MAIN WORKSPACE) ---
+        const DEFAULT_APP_THEME_CONFIG = {
+            login: {
+                fontFamily: "'Sarabun', sans-serif",
+                titleSize: '20px',
+                titleText: 'ระบบวิเคราะห์ความคลาดเคลื่อนทางยา',
+                subtitleText: 'Medication Error Analytics • กรุณาเข้าสู่ระบบเพื่อใช้งาน',
+                primaryColor: '#075985',
+                bgColor1: '#0f172a',
+                bgColor2: '#0c4a6e',
+                pattern: 'none',
+                animation: 'none',
+                imageDataUrl: '',
+                imgWidth: 72,
+                imgHeight: 72
+            },
+            main: {
+                fontFamily: "'Sarabun', sans-serif",
+                titleSize: '20px',
+                titleText: 'ระบบวิเคราะห์ความคลาดเคลื่อนทางยา (Medication Error Analytics)',
+                subtitleText: 'Clinical Risk Management • Pareto 80/20 • Excel Hierarchical Pivot • One-Page Executive Report',
+                primaryColor: '#0369a1',
+                bgColor1: '#f8fafc',
+                bgColor2: '#f0f9ff',
+                pattern: 'none',
+                animation: 'none',
+                imageDataUrl: '',
+                imgWidth: 56,
+                imgHeight: 56
+            }
+        };
+
+        let appThemeConfig = JSON.parse(JSON.stringify(DEFAULT_APP_THEME_CONFIG));
+        let activeThemeStudioTarget = 'LOGIN';
+        let tsIsDrawing = false;
+        let tsIsEraser = false;
+
+        function loadSavedAppThemeConfig() {
+            try {
+                const raw = localStorage.getItem('me_admin_theme_config_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appThemeConfig = {
+                        login: { ...DEFAULT_APP_THEME_CONFIG.login, ...(parsed.login || {}) },
+                        main: { ...DEFAULT_APP_THEME_CONFIG.main, ...(parsed.main || {}) }
+                    };
+                }
+            } catch (e) {}
+            applySavedAppThemeToDOM();
+        }
+
+        async function syncFetchThemeFromSupabase() {
+            const cfg = getSupabaseConfig();
+            if (!cfg.isReady) return;
+            try {
+                const res = await fetch(`${cfg.url}/rest/v1/me_app_users?username=eq.__system_theme_config__&select=permissions`, {
+                    headers: sbAuthHeaders(cfg)
+                });
+                if (!res.ok) return;
+                const rows = await res.json();
+                if (Array.isArray(rows) && rows[0]?.permissions?.login) {
+                    appThemeConfig = {
+                        login: { ...DEFAULT_APP_THEME_CONFIG.login, ...(rows[0].permissions.login || {}) },
+                        main: { ...DEFAULT_APP_THEME_CONFIG.main, ...(rows[0].permissions.main || {}) }
+                    };
+                    localStorage.setItem('me_admin_theme_config_v1', JSON.stringify(appThemeConfig));
+                    applySavedAppThemeToDOM();
+                }
+            } catch (e) {}
+        }
+
+        function renderAmbientParticles(containerId, animType, primaryColor) {
+            const box = document.getElementById(containerId);
+            if (!box) return;
+            if (!animType || animType === 'none' || animType === 'aurora') {
+                box.innerHTML = '';
+                return;
+            }
+            const items = [];
+            for (let i = 0; i < 14; i++) {
+                const left = (i * 7.3 + 4) % 94;
+                const top = (i * 11.7 + 6) % 88;
+                const delay = (i * 0.45).toFixed(2);
+                const size = 18 + (i % 4) * 10;
+                if (animType === 'pills') {
+                    const icons = ['💊', '🩺', '⚕️', '💉', '➕'];
+                    const sym = icons[i % icons.length];
+                    items.push(`<div class="ambient-float-item absolute opacity-20 select-none" style="left:${left}%; top:${top}%; font-size:${size}px; animation-delay:${delay}s;">${sym}</div>`);
+                } else if (animType === 'bubbles') {
+                    items.push(`<div class="ambient-pulse-item absolute rounded-full border-2" style="left:${left}%; top:${top}%; width:${size * 1.8}px; height:${size * 1.8}px; border-color:${primaryColor}; opacity:0.22; animation-delay:${delay}s;"></div>`);
+                } else if (animType === 'sparkles') {
+                    items.push(`<div class="ambient-float-item absolute font-bold select-none" style="left:${left}%; top:${top}%; font-size:${size}px; color:${primaryColor}; opacity:0.28; animation-delay:${delay}s;">✦</div>`);
+                }
+            }
+            box.innerHTML = items.join('');
+        }
+
+        function applySavedAppThemeToDOM() {
+            const lCfg = appThemeConfig.login || DEFAULT_APP_THEME_CONFIG.login;
+            const mCfg = appThemeConfig.main || DEFAULT_APP_THEME_CONFIG.main;
+
+            // 1. Apply Login Screen Theme
+            const authGate = document.getElementById('auth-gate-screen');
+            const authHeader = document.getElementById('auth-header-box');
+            const authTitle = document.getElementById('auth-main-title');
+            const authSub = document.getElementById('auth-sub-title');
+            const authBadge = document.getElementById('auth-default-badge');
+            const authImg = document.getElementById('auth-custom-img');
+            const authBtn = document.getElementById('btn-auth-login-submit');
+
+            if (authGate) {
+                authGate.style.fontFamily = lCfg.fontFamily;
+                authGate.style.background = `linear-gradient(135deg, ${lCfg.bgColor1}, ${lCfg.bgColor2})`;
+                authGate.classList.remove('pattern-dots', 'pattern-grid', 'pattern-diagonal', 'pattern-waves', 'ambient-aurora-bg');
+                if (lCfg.pattern && lCfg.pattern !== 'none') authGate.classList.add(lCfg.pattern);
+                if (lCfg.animation === 'aurora') authGate.classList.add('ambient-aurora-bg');
+            }
+            if (authHeader) authHeader.style.backgroundColor = lCfg.primaryColor;
+            if (authBtn) authBtn.style.backgroundColor = lCfg.primaryColor;
+            if (authTitle) {
+                authTitle.textContent = lCfg.titleText;
+                authTitle.style.fontSize = lCfg.titleSize;
+            }
+            if (authSub) authSub.textContent = lCfg.subtitleText;
+            if (authBadge && authImg) {
+                if (lCfg.imageDataUrl) {
+                    authBadge.classList.add('hidden');
+                    authImg.src = lCfg.imageDataUrl;
+                    authImg.style.width = `${lCfg.imgWidth || 72}px`;
+                    authImg.style.height = `${lCfg.imgHeight || 72}px`;
+                    authImg.classList.remove('hidden');
+                } else {
+                    authImg.classList.add('hidden');
+                    authBadge.classList.remove('hidden');
+                }
+            }
+            renderAmbientParticles('auth-ambient-layer', lCfg.animation, lCfg.primaryColor);
+
+            // 2. Apply Main Workspace Theme (when not in read-only viewer mode)
+            if (!isSharedViewerMode) {
+                document.body.style.fontFamily = mCfg.fontFamily;
+                document.body.style.background = `linear-gradient(180deg, ${mCfg.bgColor1}, ${mCfg.bgColor2})`;
+                document.body.classList.remove('pattern-dots', 'pattern-grid', 'pattern-diagonal', 'pattern-waves', 'ambient-aurora-bg');
+                if (mCfg.pattern && mCfg.pattern !== 'none') document.body.classList.add(mCfg.pattern);
+                if (mCfg.animation === 'aurora') document.body.classList.add('ambient-aurora-bg');
+
+                const mainTitle = document.getElementById('main-header-title');
+                const mainSub = document.getElementById('main-header-subtitle');
+                const mainBadge = document.getElementById('main-default-badge');
+                const mainLogo = document.getElementById('main-custom-logo');
+                const landingIcon = document.getElementById('landing-default-icon');
+                const landingImg = document.getElementById('landing-custom-img');
+
+                if (mainTitle) {
+                    mainTitle.textContent = mCfg.titleText;
+                    mainTitle.style.fontSize = mCfg.titleSize;
+                    mainTitle.style.color = mCfg.primaryColor;
+                }
+                if (mainSub) mainSub.textContent = mCfg.subtitleText;
+                if (mainBadge) mainBadge.style.backgroundColor = mCfg.primaryColor;
+
+                if (mainBadge && mainLogo) {
+                    if (mCfg.imageDataUrl) {
+                        mainBadge.classList.add('hidden');
+                        mainLogo.src = mCfg.imageDataUrl;
+                        mainLogo.style.width = `${Math.min(180, mCfg.imgWidth || 56)}px`;
+                        mainLogo.style.height = `${Math.min(72, mCfg.imgHeight || 56)}px`;
+                        mainLogo.classList.remove('hidden');
+                    } else {
+                        mainLogo.classList.add('hidden');
+                        mainBadge.classList.remove('hidden');
+                    }
+                }
+                if (landingIcon && landingImg) {
+                    if (mCfg.imageDataUrl) {
+                        landingIcon.classList.add('hidden');
+                        landingImg.src = mCfg.imageDataUrl;
+                        landingImg.style.width = `${mCfg.imgWidth || 96}px`;
+                        landingImg.style.height = `${mCfg.imgHeight || 96}px`;
+                        landingImg.classList.remove('hidden');
+                    } else {
+                        landingImg.classList.add('hidden');
+                        landingIcon.classList.remove('hidden');
+                    }
+                }
+                renderAmbientParticles('main-ambient-layer', mCfg.animation, mCfg.primaryColor);
+            }
+        }
+
+        function initThemeDrawingCanvas() {
+            const canvas = document.getElementById('ts-draw-canvas');
+            if (!canvas || canvas._tsBound) return;
+            canvas._tsBound = true;
+            const ctx = canvas.getContext('2d');
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            const getPos = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return {
+                    x: (clientX - rect.left) * (canvas.width / rect.width),
+                    y: (clientY - rect.top) * (canvas.height / rect.height)
+                };
+            };
+
+            const startDraw = (e) => {
+                tsIsDrawing = true;
+                const pos = getPos(e);
+                ctx.beginPath();
+                ctx.moveTo(pos.x, pos.y);
+            };
+            const moveDraw = (e) => {
+                if (!tsIsDrawing) return;
+                if (e.cancelable) e.preventDefault();
+                const pos = getPos(e);
+                const size = Number(document.getElementById('ts-brush-size')?.value || 5);
+                const color = document.getElementById('ts-brush-color')?.value || '#0284c7';
+                ctx.lineWidth = size;
+                if (tsIsEraser) {
+                    ctx.globalCompositeOperation = 'destination-out';
+                } else {
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.strokeStyle = color;
+                }
+                ctx.lineTo(pos.x, pos.y);
+                ctx.stroke();
+            };
+            const endDraw = () => {
+                tsIsDrawing = false;
+                ctx.closePath();
+            };
+
+            canvas.addEventListener('mousedown', startDraw);
+            canvas.addEventListener('mousemove', moveDraw);
+            window.addEventListener('mouseup', endDraw);
+            canvas.addEventListener('touchstart', startDraw, { passive: false });
+            canvas.addEventListener('touchmove', moveDraw, { passive: false });
+            window.addEventListener('touchend', endDraw);
+
+            document.getElementById('ts-brush-color')?.addEventListener('input', () => { tsIsEraser = false; });
+        }
+
+        function setThemeBrushEraser() {
+            tsIsEraser = true;
+            showToast('เลือกยางลบแล้ว');
+        }
+
+        function clearThemeDrawCanvas() {
+            const canvas = document.getElementById('ts-draw-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function toggleThemeDrawingPad() {
+            const box = document.getElementById('ts-drawing-pad-box');
+            if (!box) return;
+            box.classList.toggle('hidden');
+            initThemeDrawingCanvas();
+        }
+
+        function applyDrawnCanvasAsImage() {
+            const canvas = document.getElementById('ts-draw-canvas');
+            if (!canvas) return;
+            const dataUrl = canvas.toDataURL('image/png');
+            const targetKey = activeThemeStudioTarget === 'MAIN' ? 'main' : 'login';
+            appThemeConfig[targetKey].imageDataUrl = dataUrl;
+            updateThemePreviewThumb(dataUrl);
+            applySavedAppThemeToDOM();
+            showToast('นำภาพที่วาดมาใช้งานเรียบร้อยแล้ว');
+        }
+
+        function handleThemeImageUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxDim = 480;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        const ratio = Math.min(maxDim / w, maxDim / h);
+                        w = Math.round(w * ratio);
+                        h = Math.round(h * ratio);
+                    }
+                    const off = document.createElement('canvas');
+                    off.width = w;
+                    off.height = h;
+                    off.getContext('2d').drawImage(img, 0, 0, w, h);
+                    const compressedUrl = off.toDataURL('image/png', 0.9);
+
+                    const targetKey = activeThemeStudioTarget === 'MAIN' ? 'main' : 'login';
+                    appThemeConfig[targetKey].imageDataUrl = compressedUrl;
+                    updateThemePreviewThumb(compressedUrl);
+                    applySavedAppThemeToDOM();
+
+                    // Load image onto drawing canvas so admin can also draw/annotate on top of it
+                    const drawCanvas = document.getElementById('ts-draw-canvas');
+                    if (drawCanvas) {
+                        const dCtx = drawCanvas.getContext('2d');
+                        dCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+                        const fitRatio = Math.min(drawCanvas.width / w, drawCanvas.height / h);
+                        const dw = w * fitRatio;
+                        const dh = h * fitRatio;
+                        dCtx.drawImage(off, (drawCanvas.width - dw) / 2, (drawCanvas.height - dh) / 2, dw, dh);
+                    }
+                    showToast('อัปโหลดรูปภาพเรียบร้อยแล้ว (สามารถปรับขนาดหรือวาดตกแต่งเพิ่มได้)');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function clearThemeCustomImage() {
+            const targetKey = activeThemeStudioTarget === 'MAIN' ? 'main' : 'login';
+            appThemeConfig[targetKey].imageDataUrl = '';
+            updateThemePreviewThumb('');
+            clearThemeDrawCanvas();
+            applySavedAppThemeToDOM();
+            showToast('ลบรูปภาพตกแต่งแล้ว');
+        }
+
+        function updateThemePreviewThumb(dataUrl) {
+            const thumb = document.getElementById('ts-preview-thumb');
+            const empty = document.getElementById('ts-preview-empty');
+            const w = Number(document.getElementById('ts-img-width')?.value || 96);
+            const h = Number(document.getElementById('ts-img-height')?.value || 96);
+            if (!thumb || !empty) return;
+            if (dataUrl) {
+                thumb.src = dataUrl;
+                thumb.style.width = `${Math.min(260, w)}px`;
+                thumb.style.height = `${Math.min(180, h)}px`;
+                thumb.classList.remove('hidden');
+                empty.classList.add('hidden');
+            } else {
+                thumb.classList.add('hidden');
+                empty.classList.remove('hidden');
+            }
+        }
+
+        function updateThemeImgSizeLabels() {
+            const w = document.getElementById('ts-img-width')?.value || 96;
+            const h = document.getElementById('ts-img-height')?.value || 96;
+            const wl = document.getElementById('ts-img-w-label');
+            const hl = document.getElementById('ts-img-h-label');
+            if (wl) wl.textContent = `${w} px`;
+            if (hl) hl.textContent = `${h} px`;
+        }
+
+        function switchThemeStudioTarget(target) {
+            activeThemeStudioTarget = target;
+            const isMain = target === 'MAIN';
+            const btnLogin = document.getElementById('ts-tab-login');
+            const btnMain = document.getElementById('ts-tab-main');
+            if (btnLogin && btnMain) {
+                btnLogin.className = !isMain
+                    ? 'px-3.5 py-1.5 rounded-xl font-bold bg-fuchsia-700 text-white shadow-xs transition-all'
+                    : 'px-3.5 py-1.5 rounded-xl font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition-all';
+                btnMain.className = isMain
+                    ? 'px-3.5 py-1.5 rounded-xl font-bold bg-fuchsia-700 text-white shadow-xs transition-all'
+                    : 'px-3.5 py-1.5 rounded-xl font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition-all';
+            }
+
+            const cfg = isMain ? appThemeConfig.main : appThemeConfig.login;
+            document.getElementById('ts-font-family').value = cfg.fontFamily || "'Sarabun', sans-serif";
+            document.getElementById('ts-title-size').value = cfg.titleSize || '20px';
+            document.getElementById('ts-title-text').value = cfg.titleText || '';
+            document.getElementById('ts-subtitle-text').value = cfg.subtitleText || '';
+            document.getElementById('ts-primary-color').value = cfg.primaryColor || '#0369a1';
+            document.getElementById('ts-bg-color1').value = cfg.bgColor1 || '#f8fafc';
+            document.getElementById('ts-bg-color2').value = cfg.bgColor2 || '#f0f9ff';
+            document.getElementById('ts-pattern').value = cfg.pattern || 'none';
+            document.getElementById('ts-animation').value = cfg.animation || 'none';
+            document.getElementById('ts-img-width').value = cfg.imgWidth || 72;
+            document.getElementById('ts-img-height').value = cfg.imgHeight || 72;
+            updateThemeImgSizeLabels();
+            updateThemePreviewThumb(cfg.imageDataUrl || '');
+        }
+
+        function previewThemeStudioChanges() {
+            const targetKey = activeThemeStudioTarget === 'MAIN' ? 'main' : 'login';
+            const cfg = appThemeConfig[targetKey];
+            cfg.fontFamily = document.getElementById('ts-font-family')?.value || "'Sarabun', sans-serif";
+            cfg.titleSize = document.getElementById('ts-title-size')?.value || '20px';
+            cfg.titleText = document.getElementById('ts-title-text')?.value || '';
+            cfg.subtitleText = document.getElementById('ts-subtitle-text')?.value || '';
+            cfg.primaryColor = document.getElementById('ts-primary-color')?.value || '#0369a1';
+            cfg.bgColor1 = document.getElementById('ts-bg-color1')?.value || '#f8fafc';
+            cfg.bgColor2 = document.getElementById('ts-bg-color2')?.value || '#f0f9ff';
+            cfg.pattern = document.getElementById('ts-pattern')?.value || 'none';
+            cfg.animation = document.getElementById('ts-animation')?.value || 'none';
+            cfg.imgWidth = Number(document.getElementById('ts-img-width')?.value || 72);
+            cfg.imgHeight = Number(document.getElementById('ts-img-height')?.value || 72);
+            updateThemePreviewThumb(cfg.imageDataUrl || '');
+            applySavedAppThemeToDOM();
+        }
+
+        function resetCurrentTargetTheme() {
+            const targetKey = activeThemeStudioTarget === 'MAIN' ? 'main' : 'login';
+            appThemeConfig[targetKey] = JSON.parse(JSON.stringify(DEFAULT_APP_THEME_CONFIG[targetKey]));
+            switchThemeStudioTarget(activeThemeStudioTarget);
+            applySavedAppThemeToDOM();
+            showToast('รีเซ็ตการตกแต่งหน้านี้กลับเป็นค่าเริ่มต้นแล้ว');
+        }
+
+        async function saveAndApplyAdminTheme(syncCloud = false) {
+            previewThemeStudioChanges();
+            localStorage.setItem('me_admin_theme_config_v1', JSON.stringify(appThemeConfig));
+            if (syncCloud) {
+                await syncUpsertUserToSupabase({
+                    username: '__system_theme_config__',
+                    password: 'locked_system_theme_record',
+                    full_name: 'System Theme Configuration',
+                    role: 'system_theme',
+                    permissions: appThemeConfig
+                });
+            }
+            showToast('บันทึกการตกแต่งหน้าเว็บเรียบร้อยแล้ว!');
+        }
+
+        function openAdminThemeStudioModal() {
+            if (!currentLoggedInUser || currentLoggedInUser.role !== 'admin') {
+                showToast('เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่ใช้งานเครื่องมือตกแต่งได้');
+                return;
+            }
+            document.getElementById('admin-theme-studio-modal')?.classList.remove('hidden');
+            initThemeDrawingCanvas();
+            switchThemeStudioTarget('LOGIN');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function closeAdminThemeStudioModal() {
+            saveAndApplyAdminTheme(false);
+            document.getElementById('admin-theme-studio-modal')?.classList.add('hidden');
+        }
+
         document.addEventListener('DOMContentLoaded', async () => {
             if (typeof lucide !== 'undefined') lucide.createIcons();
             initSupabaseFromLocalStorage();
+            loadSavedAppThemeConfig();
+            syncFetchThemeFromSupabase();
             getLocalUsersStore();
 
             const urlParams = new URLSearchParams(window.location.search);
