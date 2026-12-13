@@ -9610,22 +9610,43 @@ create policy "Public insert access" on public.me_published_reports for insert w
             }
         }
 
-        function returnFromViewerToWorkspace() {
+       function returnFromViewerToWorkspace() {
+            const wasSharedLink = isSharedViewerMode || Boolean(currentViewedReportId) || /[?&]view=/.test(window.location.search);
             isSharedViewerMode = false;
             document.documentElement.classList.remove('viewer-mode', 'viewer-loading');
             safeUpdateBrowserUrl(null);
             document.getElementById('shared-viewer-banner')?.classList.add('hidden');
             [1, 2, 3, 4, 5].forEach(n => document.getElementById(`tab-btn-${n}`)?.classList.remove('hidden'));
             document.querySelectorAll('[id^="widget-"]').forEach(w => w.classList.remove('hidden'));
+
+            if (!currentLoggedInUser) {
+                try {
+                    const savedSession = JSON.parse(sessionStorage.getItem('me_active_session_user') || 'null');
+                    if (savedSession && savedSession.username) {
+                        currentLoggedInUser = savedSession;
+                    }
+                } catch (e) {}
+            }
+
+            if (!currentLoggedInUser && wasSharedLink) {
+                isGuestFromSharedLink = true;
+            } else if (currentLoggedInUser) {
+                isGuestFromSharedLink = false;
+            }
+
+            if (currentLoggedInUser && currentLoggedInUser.role === 'admin') {
+                currentLoggedInUser.permissions = { ...ADMIN_FULL_PERMISSIONS };
+            }
+
             hideAuthGateScreen();
             clearAllData();
-            if (currentLoggedInUser) {
-                applyUserPermissionsToUI();
-            }
+            applyUserPermissionsToUI();
+            applySavedAppThemeToDOM();
+
             document.getElementById('dashboard-workspace')?.classList.add('hidden');
             document.getElementById('empty-state-landing')?.classList.remove('hidden');
             if (typeof lucide !== 'undefined') lucide.createIcons();
-            showToast('ย้อนกลับสู่หน้าพร้อมวิเคราะห์ข้อมูลความคลาดเคลื่อนทางยาแล้ว');
+            showToast(isGuestFromSharedLink ? 'ย้อนกลับสู่หน้าวิเคราะห์ข้อมูล (กดปุ่มใดๆ เพื่อเข้าสู่ระบบ)' : 'ย้อนกลับสู่หน้าพร้อมวิเคราะห์ข้อมูลความคลาดเคลื่อนทางยาแล้ว');
         }
         // --- 13. AUTHENTICATION & USER PERMISSIONS ENGINE ---
         const DEFAULT_USER_PERMISSIONS = {
@@ -9661,8 +9682,25 @@ create policy "Public insert access" on public.me_published_reports for insert w
             { key: 'supabaseDelete', label: 'ลบรายงานในฐานข้อมูล' }
         ];
 
-        let currentLoggedInUser = null;
+      let currentLoggedInUser = null;
         let usersDirectoryCache = [];
+        let isGuestFromSharedLink = false;
+
+        function requireLoginIfGuestAction(event) {
+            if (!isGuestFromSharedLink || currentLoggedInUser || isSharedViewerMode) return false;
+            const target = event?.target?.closest('button, a, [role="button"]');
+            if (!target) return false;
+            if (target.closest('#auth-gate-screen') || target.closest('#toast-box')) return false;
+            event.preventDefault();
+            event.stopPropagation();
+            showAuthGateScreen();
+            showToast('กรุณาเข้าสู่ระบบ (Login) ก่อนใช้งานส่วนนี้');
+            return true;
+        }
+
+        document.addEventListener('click', (e) => {
+            requireLoginIfGuestAction(e);
+        }, true);
 
         function getLocalUsersStore() {
             let users = [];
