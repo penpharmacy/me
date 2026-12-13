@@ -2047,6 +2047,11 @@ create policy "Allow all users access" on public.me_app_users for all using (tru
                             <input type="checkbox" id="pivot-hide-leaf-nums" checked onchange="renderPivotTable()" class="rounded text-medical-600">
                             <span>ซ่อนเลข 1 ในแถวย่อย</span>
                         </label>
+                        <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-700 cursor-pointer hover:bg-slate-50" title="ย่อคำว่า Medication Error เป็น ME ในตาราง Pivot">
+                            <input type="checkbox" id="pivot-abbr-me" onchange="renderPivotTable()" class="rounded text-medical-600">
+                            <span>ย่อ Medication Error → ME</span>
+                        </label>
+
 
                         <select id="pivot-col-dim" onchange="renderPivotTable()" class="bg-white border border-slate-200 text-slate-700 text-xs rounded-lg p-1.5 focus:ring-medical-500 focus:border-medical-500">
                             <option value="severity">คอลัมน์: ความรุนแรง (A - I)</option>
@@ -3392,6 +3397,8 @@ create policy "Public insert access" on public.me_published_reports for insert w
 
             const colDim = document.getElementById('pivot-col-dim')?.value || 'severity';
             const hideLeafNums = document.getElementById('pivot-hide-leaf-nums')?.checked ?? true;
+            const abbrMe = document.getElementById('pivot-abbr-me')?.checked ?? false;
+            const fmtPivotTxt = (str) => abbrMe ? String(str || '').replace(/medication\s*errors?/gi, 'ME') : String(str || '');
             const pivotRows = filteredData.filter(d => selectedPivotLocations.has(d.clinic || '(blank)'));
 
             if (pivotRows.length === 0) {
@@ -3444,16 +3451,17 @@ create policy "Public insert access" on public.me_published_reports for insert w
                 <tbody class="divide-y divide-slate-200">
             `;
 
-            Object.keys(tree).sort().forEach(l1Key => {
+Object.keys(tree).sort().forEach(l1Key => {
                 const node1 = tree[l1Key];
                 const isExp1 = expandedLevel1.has(l1Key);
                 const safeL1 = l1Key.replace(/'/g, "\\'");
+                const dispL1 = fmtPivotTxt(l1Key);
 
                 html += `
                     <tr class="bg-sky-50/90 hover:bg-sky-100/80 transition-colors cursor-pointer" onclick="togglePivotL1('${safeL1}')">
                         <td class="py-2.5 px-3 font-bold text-sky-950 border-r border-sky-200 border-l-4 border-l-sky-600 flex items-center gap-2">
                             <span class="w-4 h-4 inline-flex items-center justify-center bg-white border border-sky-300 rounded text-[10px] font-mono text-sky-700 shrink-0">${isExp1 ? '−' : '+'}</span>
-                            <span>${l1Key}</span>
+                            <span>${dispL1}</span>
                         </td>
                         ${colValues.map(c => renderNumCell(node1.counts[c], c, true)).join('')}
                         <td class="py-2.5 px-3 text-center bg-sky-100/70"><span class="px-2.5 py-0.5 rounded-full bg-sky-700 text-white font-bold">${node1.total}</span></td>
@@ -3466,12 +3474,13 @@ create policy "Public insert access" on public.me_published_reports for insert w
                         const l2Compound = `${l1Key}||${l2Key}`;
                         const isExp2 = expandedLevel2.has(l2Compound);
                         const safeL2 = l2Compound.replace(/'/g, "\\'");
+                        const dispL2 = fmtPivotTxt(l2Key);
 
                         html += `
                             <tr class="bg-white hover:bg-slate-50 transition-colors cursor-pointer" onclick="togglePivotL2('${safeL2}')">
                                 <td class="py-2 pl-8 pr-3 font-semibold text-slate-800 border-r border-slate-200 flex items-center gap-2">
                                     <span class="w-4 h-4 inline-flex items-center justify-center bg-slate-100 border border-slate-300 rounded text-[10px] font-mono text-slate-600 shrink-0">${isExp2 ? '−' : '+'}</span>
-                                    <span>${l2Key}</span>
+                                    <span>${dispL2}</span>
                                 </td>
                                 ${colValues.map(c => renderNumCell(node2.counts[c], c, false)).join('')}
                                 <td class="py-2 px-3 text-center font-bold text-slate-900 bg-slate-50">${node2.total}</td>
@@ -3486,7 +3495,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
                             });
 
                             sortedItems.forEach(({ item, colVal }) => {
-                                const detailText = item.detail || item.summary || '(ไม่มีรายละเอียด)';
+                                const detailText = fmtPivotTxt(item.detail || item.summary || '(ไม่มีรายละเอียด)');
                                 const sev = (item.severity || 'B').toUpperCase();
                                 html += `
                                     <tr class="bg-slate-50/70 hover:bg-amber-50/40 text-slate-600">
@@ -7484,6 +7493,8 @@ create policy "Public insert access" on public.me_published_reports for insert w
             if (!isSharedViewerMode && !hasUserPermission('exportReport')) { showToast('คุณไม่มีสิทธิ์ส่งออกไฟล์ Excel'); return; }
             const colDim = document.getElementById('pivot-col-dim')?.value || 'severity';
             const hideLeafNums = document.getElementById('pivot-hide-leaf-nums')?.checked ?? true;
+            const abbrMe = document.getElementById('pivot-abbr-me')?.checked ?? false;
+            const fmtPivotTxt = (str) => abbrMe ? String(str || '').replace(/medication\s*errors?/gi, 'ME') : String(str || '');
             const pivotRows = filteredData.filter(d => selectedPivotLocations.has(d.clinic || '(blank)'));
 
             if (pivotRows.length === 0) {
@@ -7538,7 +7549,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
                     const node2 = node1.children[l2Key];
                     childrenHtml += `
                         <tr>
-                            <td style="background-color:#ffffff;color:#1e293b;font-weight:bold;padding:7px 10px 7px 28px;border:1px solid #cbd5e1;">▾ ${l2Key}</td>
+                           <td style="background-color:#ffffff;color:#1e293b;font-weight:bold;padding:7px 10px 7px 28px;border:1px solid #cbd5e1;">▾ ${fmtPivotTxt(l2Key)}</td>
                             ${colValues.map(c => getPivotCellHtml(node2.counts[c], c, '#ffffff')).join('')}
                             <td style="background-color:#f1f5f9;color:#0f172a;font-weight:bold;padding:7px;border:1px solid #cbd5e1;text-align:center;" x:num>${node2.total}</td>
                         </tr>
@@ -7551,7 +7562,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
                     });
 
                     sortedItems.forEach(({ item, colVal }) => {
-                        const detailText = item.detail || item.summary || '(ไม่มีรายละเอียด)';
+                       const detailText = fmtPivotTxt(item.detail || item.summary || '(ไม่มีรายละเอียด)');
                         const sev = (item.severity || 'B').toUpperCase();
                         let sevBg = '#e0f2fe', sevColor = '#075985';
                         if (['E', 'F', 'G', 'H', 'I'].includes(sev)) { sevBg = '#ffe4e6'; sevColor = '#9f1239'; }
@@ -7577,7 +7588,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
 
                 pivotRowsHtml += `
                     <tr>
-                        <td style="background-color:#e0f2fe;color:#0c4a6e;font-weight:bold;padding:8px 10px;border:1px solid #bae6fd;">▾ ${l1Key}</td>
+                        <td style="background-color:#e0f2fe;color:#0c4a6e;font-weight:bold;padding:8px 10px;border:1px solid #bae6fd;">▾ ${fmtPivotTxt(l1Key)}</td>
                         ${colValues.map(c => {
                             const val = node1.counts[c] || 0;
                             return val > 0
@@ -8484,6 +8495,8 @@ create policy "Public insert access" on public.me_published_reports for insert w
             const buildStyledPivotHierarchyTable = (maxDepth, tableId) => {
                 const colDim = document.getElementById('pivot-col-dim')?.value || 'severity';
                 const hideLeafNums = document.getElementById('pivot-hide-leaf-nums')?.checked ?? true;
+                const abbrMe = document.getElementById('pivot-abbr-me')?.checked ?? false;
+                const fmtPivotTxt = (str) => abbrMe ? String(str || '').replace(/medication\s*errors?/gi, 'ME') : String(str || '');
                 const pivotRows = filteredData.filter(d => selectedPivotLocations.has(d.clinic || '(blank)'));
                 if (pivotRows.length === 0) return '';
 
@@ -8541,7 +8554,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
                     const node1 = tree[l1Key];
                     tHtml += `
                         <tr class="bg-sky-50 font-bold text-sky-950">
-                            <td ${ed} style="${cellPadStyle}" class="px-2.5 border border-sky-200 border-l-4 border-l-sky-600">${maxDepth >= 2 ? '▾' : '▸'} ${l1Key}</td>
+                            <td ${ed} style="${cellPadStyle}" class="px-2.5 border border-sky-200 border-l-4 border-l-sky-600">${maxDepth >= 2 ? '▾' : '▸'} ${fmtPivotTxt(l1Key)}</td>
                             ${colValues.map(c => renderStyledCell(node1.counts[c], c, true)).join('')}
                             <td style="${cellPadStyle}" class="px-2 text-center bg-sky-100"><span class="px-2 py-0.5 rounded-full bg-sky-700 text-white font-bold">${node1.total}</span></td>
                         </tr>
@@ -8552,7 +8565,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
                             const node2 = node1.children[l2Key];
                             tHtml += `
                                 <tr class="bg-white font-semibold text-slate-800">
-                                    <td ${ed} style="${cellPadStyle}" class="pl-6 pr-2.5 border border-slate-200">${maxDepth >= 3 ? '▾' : '▸'} ${l2Key}</td>
+                                    <td ${ed} style="${cellPadStyle}" class="pl-6 pr-2.5 border border-slate-200">${maxDepth >= 3 ? '▾' : '▸'} ${fmtPivotTxt(l2Key)}</td>
                                     ${colValues.map(c => renderStyledCell(node2.counts[c], c, false)).join('')}
                                     <td style="${cellPadStyle}" class="px-2 text-center font-bold bg-slate-50 border border-slate-200">${node2.total}</td>
                                 </tr>
@@ -8565,7 +8578,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
                                     return textA.localeCompare(textB, 'en', { sensitivity: 'base', numeric: true });
                                 });
                                 sortedItems.forEach(({ item, colVal }) => {
-                                    const detailText = item.detail || item.summary || '(ไม่มีรายละเอียด)';
+                                    const detailText = fmtPivotTxt(item.detail || item.summary || '(ไม่มีรายละเอียด)');
                                     const sev = (item.severity || 'B').toUpperCase();
                                     tHtml += `
                                         <tr class="bg-slate-50/80 text-slate-600">
