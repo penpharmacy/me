@@ -415,12 +415,12 @@ html.perm-no-admin #supabase-config-details { display: none !important; }
     <!-- VIEWER: LOADING OVERLAY -->
     <div id="viewer-loading"><div class="vl-box"><div class="vl-spin"></div><div class="vl-title">กำลังโหลดรายงาน</div><div>กำลังดึงข้อมูลจากฐานข้อมูล...</div></div></div>
 
-    <!-- VIEWER: READ-ONLY TOOLBAR (พิมพ์ • ดาวน์โหลดข้อมูล • เซฟภาพ) -->
+<!-- VIEWER: READ-ONLY TOOLBAR (พิมพ์ • ดาวน์โหลดข้อมูล • เซฟภาพ) -->
     <header id="viewer-header" class="viewer-only no-print">
         <div class="vh-inner">
             <div class="vh-brand"><i data-lucide="file-text" style="width:18px;height:18px"></i><span>รายงานสรุปสำหรับผู้บริหาร</span><span class="vh-badge">อ่านอย่างเดียว</span></div>
             <div class="vh-actions">
-                <button type="button" onclick="exitSharedViewerMode()"><i data-lucide="home"></i><span>กลับสู่หน้าหลัก</span></button>
+                <button type="button" onclick="returnFromViewerToWorkspace()"><i data-lucide="arrow-left"></i><span>ย้อนกลับ</span></button>
                 <button type="button" id="btn-viewer-filters" onclick="toggleViewerFilters()" aria-expanded="false" aria-controls="clinical-filters"><i data-lucide="filter"></i><span>แสดงตัวกรอง</span></button>
                 <button type="button" onclick="viewerPrint()"><i data-lucide="printer"></i><span>พิมพ์</span></button>
                 <button type="button" onclick="viewerDownloadData()"><i data-lucide="download"></i><span>ดาวน์โหลดข้อมูล</span></button>
@@ -9595,7 +9595,7 @@ create policy "Public insert access" on public.me_published_reports for insert w
             deleteSupabaseReport(currentViewedReportId, true);
         }
 
-        function exitSharedViewerMode() {
+       function exitSharedViewerMode() {
             isSharedViewerMode = false;
             document.documentElement.classList.remove('viewer-mode', 'viewer-loading');
             safeUpdateBrowserUrl(null);
@@ -9610,6 +9610,23 @@ create policy "Public insert access" on public.me_published_reports for insert w
             }
         }
 
+        function returnFromViewerToWorkspace() {
+            isSharedViewerMode = false;
+            document.documentElement.classList.remove('viewer-mode', 'viewer-loading');
+            safeUpdateBrowserUrl(null);
+            document.getElementById('shared-viewer-banner')?.classList.add('hidden');
+            [1, 2, 3, 4, 5].forEach(n => document.getElementById(`tab-btn-${n}`)?.classList.remove('hidden'));
+            document.querySelectorAll('[id^="widget-"]').forEach(w => w.classList.remove('hidden'));
+            hideAuthGateScreen();
+            clearAllData();
+            if (currentLoggedInUser) {
+                applyUserPermissionsToUI();
+            }
+            document.getElementById('dashboard-workspace')?.classList.add('hidden');
+            document.getElementById('empty-state-landing')?.classList.remove('hidden');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+            showToast('ย้อนกลับสู่หน้าพร้อมวิเคราะห์ข้อมูลความคลาดเคลื่อนทางยาแล้ว');
+        }
         // --- 13. AUTHENTICATION & USER PERMISSIONS ENGINE ---
         const DEFAULT_USER_PERMISSIONS = {
             supabaseArchive: true,     // สิทธิ์พื้นฐานสำหรับผู้สมัครสมาชิกใหม่: เข้าดูคลังข้อมูลออนไลน์เท่านั้น
