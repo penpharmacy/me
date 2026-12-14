@@ -2579,19 +2579,19 @@ create policy "Public insert access" on public.me_published_reports for insert w
                             <span class="font-semibold text-slate-800">ตาราง Pivot (คลิก [+]/[−] เปิดเซลล์ซ่อนได้)</span>
                         </label>
                         <label class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200 cursor-pointer">
-                            <input type="checkbox" id="sb-chk-heatmap" checked class="sb-section-chk rounded text-emerald-600">
+                            <input type="checkbox" id="sb-chk-heatmap"  class="sb-section-chk rounded text-emerald-600">
                             <span class="font-semibold text-slate-800">ตารางไขว้ Heatmap (คลิกดูรายเคสได้)</span>
                         </label>
                         <label class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200 cursor-pointer">
-                            <input type="checkbox" id="sb-chk-ptc" checked class="sb-section-chk rounded text-emerald-600">
+                            <input type="checkbox" id="sb-chk-ptc"  class="sb-section-chk rounded text-emerald-600">
                             <span class="font-semibold text-slate-800">ข้อเสนอแนะเชิงระบบ (PTC)</span>
                         </label>
                         <label class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200 cursor-pointer">
-                            <input type="checkbox" id="sb-chk-custom" checked class="sb-section-chk rounded text-emerald-600">
+                            <input type="checkbox" id="sb-chk-custom"  class="sb-section-chk rounded text-emerald-600">
                             <span class="font-semibold text-slate-800">กราฟที่สร้างเองทั้งหมด (Tab 5)</span>
                         </label>
                         <label class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200 cursor-pointer">
-                            <input type="checkbox" id="sb-chk-log" checked class="sb-section-chk rounded text-emerald-600">
+                            <input type="checkbox" id="sb-chk-log"  class="sb-section-chk rounded text-emerald-600">
                             <span class="font-semibold text-slate-800">ทะเบียนรายการอุบัติการณ์ (Incident Log)</span>
                         </label>
                     </div>
@@ -9145,7 +9145,7 @@ const DEFAULT_SUPABASE_URL = 'https://kttdgeutviaiygknbaql.supabase.co';
                     const wTitle = w.querySelector('.widget-title')?.textContent?.trim() || w.id;
                     return `
                         <label class="flex items-center gap-2 bg-white p-1.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-emerald-50/50">
-                            <input type="checkbox" value="${w.id}" ${!isHidden ? 'checked' : ''} class="sb-chart-chk rounded text-emerald-600 shrink-0">
+                            <input type="checkbox" value="${w.id}" ${w.id === 'widget-chart-27' ? 'checked' : ''} class="sb-chart-chk rounded text-emerald-600 shrink-0">
                             <span class="truncate text-slate-800" title="${wTitle}">${wTitle}</span>
                         </label>
                     `;
