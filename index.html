@@ -10248,22 +10248,32 @@ function togglePasswordVisibility(inputId, btnEl) {
             showToast(`บันทึกสิทธิ์ของ ${username} เรียบร้อยแล้ว`);
         }
 
-        async function adminDeleteUser(username) {
-            if (username === 'admin') return;
-            usersDirectoryCache = usersDirectoryCache.filter(u => u.username !== username);
-            saveLocalUsersStore(usersDirectoryCache);
-            const cfg = getSupabaseConfig();
-            if (cfg.isReady) {
-                try {
-                    await fetch(`${cfg.url}/rest/v1/me_app_users?username=eq.${encodeURIComponent(username)}`, {
-                        method: 'DELETE',
-                        headers: sbAuthHeaders(cfg)
-                    });
-                } catch (e) {}
+       async function adminDeleteUser(username) {
+    if (username === 'admin') return;
+    const cfg = getSupabaseConfig();
+    let remoteOk = true;
+    if (cfg.isReady) {
+        try {
+            const res = await fetch(`${cfg.url}/rest/v1/me_app_users?username=eq.${encodeURIComponent(username)}`, {
+                method: 'DELETE',
+                headers: sbAuthHeaders(cfg, { 'Prefer': 'return=representation' })
+            });
+            if (!res.ok) remoteOk = false;
+            else {
+                const deleted = await res.json();
+                if (!Array.isArray(deleted) || deleted.length === 0) remoteOk = false;
             }
-            renderUserManagementTable();
-            showToast(`ลบบัญชีผู้ใช้ ${username} เรียบร้อยแล้ว`);
-        }
+        } catch (e) { remoteOk = false; }
+    }
+    if (!remoteOk) {
+        showToast('ลบบน Supabase ไม่สำเร็จ (ยังไม่มีสิทธิ์ DELETE) บัญชีจึงยังไม่ถูกลบ');
+        return;
+    }
+    usersDirectoryCache = usersDirectoryCache.filter(u => u.username !== username);
+    saveLocalUsersStore(usersDirectoryCache);
+    renderUserManagementTable();
+    showToast(`ลบบัญชีผู้ใช้ ${username} เรียบร้อยแล้ว`);
+}
 
         // --- 14. ADMIN THEME & APPEARANCE STUDIO (LOGIN & MAIN WORKSPACE) ---
         const DEFAULT_APP_THEME_CONFIG = {
@@ -11645,25 +11655,32 @@ function togglePasswordVisibility(inputId, btnEl) {
             const user = users.find(u => getEmail(u).toLowerCase() === email);
             if (!user) { showToast('ไม่พบบัญชีที่ใช้อีเมลนี้ในระบบ'); return; }
 
-            let pending = null;
-            try { pending = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null'); } catch (e) {}
-            const isReset = pending && pending.email === email && pending.purpose === 'reset' && Date.now() - pending.ts < 3600 * 1000;
+       let pending = null;
+try { pending = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null'); } catch (e) {}
+const wasReset = !!(pending && pending.email === email && pending.purpose === 'reset');
 
-            if (isReset) {
-                showAuthGateScreen();
-                showVerifyPanel({ purpose: 'reset', email, username: user.username, proven: true });
-                return;
-            }
-            user.email_verified = true;
-            saveLocalUsersStore(users);
-            await syncUpsertUserToSupabase(user);
-            localStorage.removeItem(PENDING_KEY);
-            log('EMAIL_VERIFIED', `${email} (ผ่านลิงก์)`, user);
-                      if (!currentLoggedInUser) {
-                showAuthGateScreen();
-                if ($('login-username')) $('login-username').value = user.username;
-            }
-            showToast('ยืนยันอีเมลสำเร็จ! กรุณาเข้าสู่ระบบ');
+// ลิงก์ผ่านแล้ว = พิสูจน์ความเป็นเจ้าของอีเมล → ยืนยันอีเมลให้ทันที
+user.email_verified = true;
+saveLocalUsersStore(users);
+await syncUpsertUserToSupabase(user);
+localStorage.removeItem(PENDING_KEY);
+log('EMAIL_VERIFIED', `${email} (ผ่านลิงก์)`, user);
+
+showAuthGateScreen();
+
+if (wasReset) {
+    // เฉพาะกรณีกด "ลืมรหัสผ่าน" เท่านั้น ถึงจะให้ตั้งรหัสผ่านใหม่
+    showVerifyPanel({ purpose: 'reset', email, username: user.username, proven: true });
+} else {
+    // สมัครใหม่ / ล็อกอินครั้งแรก → ยืนยันอีเมลแล้วกลับไปหน้า Login ต่อได้เลย
+    clearInterval(cooldownTimer);
+    VS = null;
+    switchAuthTab('LOGIN');
+    if ($('login-username')) $('login-username').value = user.username;
+    $('login-password')?.focus();
+    showToast('ยืนยันอีเมลสำเร็จแล้ว กรุณาเข้าสู่ระบบด้วยรหัสผ่านของคุณ');
+}
+return;
         } catch (e) {
             showToast('ตรวจสอบลิงก์ยืนยันไม่สำเร็จ กรุณากดส่งอีเมลใหม่อีกครั้ง');
         }
@@ -11901,179 +11918,240 @@ function togglePasswordVisibility(inputId, btnEl) {
     };
 })();
 </script>
-<iframe id="hidden-print-frame" style="position: fixed; right: 0px; bottom: 0px; width: 0px; height: 0px; border: 0px;"></iframe>
-    <!-- ส่วนที่ 5: เฉพาะ Admin แชร์ลิงก์จากคลังข้อมูล + เปิด/ปิดว่าต้อง Login ก่อนดูหรือไม่ (ค่าเริ่มต้น = ไม่ต้อง Login เหมือนเดิม) -->
+    <script>
+(function () {
+    'use strict';
+    window.syncUpsertUserToSupabase = async function (u) {
+        const cfg = getSupabaseConfig();
+        if (!cfg.isReady || !u) return false;
+
+        const isSystem = u.username === '__system_theme_config__';
+        const em = String((u.email || (u.permissions && u.permissions._email) || '')).trim().toLowerCase();
+        const verified = (typeof u.email_verified === 'boolean')
+            ? u.email_verified
+            : !!(u.permissions && u.permissions._verified === true);
+
+        const perms = (isSystem || !em)
+            ? (u.permissions || DEFAULT_USER_PERMISSIONS)
+            : { ...(u.permissions || {}), _email: em, _verified: verified };
+
+        try {
+            const res = await fetch(`${cfg.url}/rest/v1/me_app_users?on_conflict=username`, {
+                method: 'POST',
+                headers: sbAuthHeaders(cfg, {
+                    'Content-Type': 'application/json',
+                    'Prefer': 'resolution=merge-duplicates,return=minimal'
+                }),
+                body: JSON.stringify({
+                    username: u.username,
+                    password: u.password,
+                    full_name: u.full_name || u.username,
+                    role: u.role || 'user',
+                    permissions: perms
+                })
+            });
+            if (!res.ok) {
+                const t = await res.text();
+                console.error('Supabase upsert failed:', res.status, t);
+                showToast('บันทึกขึ้นฐานข้อมูลไม่สำเร็จ (' + res.status + ') กรุณารัน SQL เปิดสิทธิ์ update ใน Supabase');
+                return false;
+            }
+            return true;
+        } catch (e) {
+            console.error(e);
+            showToast('เชื่อมต่อฐานข้อมูลไม่ได้ รหัสผ่านใหม่อาจยังไม่ถูกบันทึก');
+            return false;
+        }
+    };
+})();
+</script>
+    <!-- ส่วนที่ 5: ให้ Supabase เป็นข้อมูลจริงเพียงแหล่งเดียว (ทุกเครื่องเห็นตรงกัน) -->
+<script>
+(function () {
+    'use strict';
+    const prevChain = window.syncFetchAllUsers;
+
+    // 1) โหลดผู้ใช้จาก Supabase เป็นหลัก ไม่รวมกับข้อมูลค้างในเครื่อง และไม่อัปโหลดข้อมูลเก่ากลับขึ้นไป
+    window.syncFetchAllUsers = async function () {
+        const cfg = getSupabaseConfig();
+        if (!cfg.isReady) return prevChain.apply(this, arguments);
+        try {
+            const res = await fetch(`${cfg.url}/rest/v1/me_app_users?select=*&role=in.(user,admin)&order=created_at.asc`, {
+                headers: sbAuthHeaders(cfg),
+                cache: 'no-store'
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const rows = await res.json();
+            if (!Array.isArray(rows)) throw new Error('bad response');
+
+            const list = rows
+                .filter(r => r && r.username && !String(r.username).startsWith('__'))
+                .map(r => {
+                    const lp = r.permissions || {};
+                    const email = String(lp._email || '').trim().toLowerCase();
+                    const verified = lp._verified === true;
+                    return {
+                        ...r,
+                        email,
+                        email_verified: verified,
+                        permissions: r.role === 'admin'
+                            ? { ...ADMIN_FULL_PERMISSIONS, _email: email, _verified: verified }
+                            : { ...DEFAULT_USER_PERMISSIONS, ...lp, _email: email, _verified: verified }
+                    };
+                });
+
+            // ถ้าไม่มี admin ในฐานข้อมูลเลย ให้สร้างบัญชีเริ่มต้นครั้งเดียว
+            if (!list.some(u => u.username === 'admin')) {
+                const defaultAdmin = {
+                    username: 'admin',
+                    password: 'admin1234',
+                    full_name: 'ผู้ดูแลระบบหลัก (Admin)',
+                    role: 'admin',
+                    permissions: { ...ADMIN_FULL_PERMISSIONS }
+                };
+                list.unshift(defaultAdmin);
+                await window.syncUpsertUserToSupabase(defaultAdmin);
+            }
+
+            saveLocalUsersStore(list);   // เขียนทับของเก่าในเครื่องให้ตรงกับฐานข้อมูล
+            usersDirectoryCache = list;
+            return list;
+        } catch (e) {
+            // ต่ออินเทอร์เน็ต/Supabase ไม่ได้เท่านั้น ถึงใช้ข้อมูลในเครื่องชั่วคราว
+            return prevChain.apply(this, arguments);
+        }
+    };
+
+    // 2) ตรวจ session ที่ค้างอยู่ ถ้าบัญชีถูกลบหรือเปลี่ยนรหัสผ่านจากเครื่องอื่น ให้ออกจากระบบทันที
+    //    และอัปเดตสิทธิ์/ชื่อ/อีเมลล่าสุดจากฐานข้อมูล
+    let validating = false;
+    async function validateSession() {
+        if (validating || !currentLoggedInUser || isSharedViewerMode) return;
+        validating = true;
+        try {
+            const users = await window.syncFetchAllUsers();
+            const fresh = users.find(u => u.username === currentLoggedInUser.username);
+            if (!fresh || fresh.password !== currentLoggedInUser.password) {
+                handleAuthLogout();
+                showToast('บัญชีนี้ถูกลบหรือเปลี่ยนรหัสผ่านแล้ว กรุณาเข้าสู่ระบบใหม่');
+                return;
+            }
+            currentLoggedInUser = fresh;
+            sessionStorage.setItem('me_active_session_user', JSON.stringify(fresh));
+            applyUserPermissionsToUI();
+        } finally {
+            validating = false;
+        }
+    }
+
+    window.addEventListener('load', () => setTimeout(validateSession, 1500));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) validateSession(); });
+    setInterval(validateSession, 60000);
+})();
+</script>
+    <!-- ส่วนที่ 6: ยืนยันก่อนลบผู้ใช้ -->
 <script>
 (function () {
     'use strict';
     const $ = (id) => document.getElementById(id);
-    const CFG_PREFIX = '__sharecfg_';
-    let shareCfgCache = null;      // { reportId: true/false }
-    let pendingSharedId = null;    // รายงานที่รอให้ Login ก่อนเปิดดู
+    const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    let pendingDeleteUsername = null;
 
-    const isAdmin = () => !!(currentLoggedInUser && currentLoggedInUser.role === 'admin');
-    const isLoggedIn = () => {
-        if (currentLoggedInUser) return true;
-        try {
-            const s = JSON.parse(sessionStorage.getItem('me_active_session_user') || 'null');
-            return !!(s && s.username);
-        } catch (e) { return false; }
-    };
-
-    /* ---------- อ่าน/เขียนการตั้งค่าบน Supabase ---------- */
-    async function fetchAllShareCfg() {
-        const cfg = getSupabaseConfig();
-        const map = {};
-        if (!cfg.isReady) return map;
-        try {
-            const res = await fetch(`${cfg.url}/rest/v1/me_app_users?role=eq.share_config&select=permissions`, { headers: sbAuthHeaders(cfg) });
-            if (res.ok) {
-                (await res.json()).forEach(r => {
-                    const p = r.permissions || {};
-                    if (p.report_id) map[p.report_id] = !!p.require_login;
-                });
-            }
-        } catch (e) {}
-        return map;
-    }
-
-    async function getRequireLogin(reportId) {
-        const cfg = getSupabaseConfig();
-        if (!cfg.isReady) return false;
-        try {
-            const res = await fetch(`${cfg.url}/rest/v1/me_app_users?username=eq.${encodeURIComponent(CFG_PREFIX + reportId)}&select=permissions`, { headers: sbAuthHeaders(cfg) });
-            if (!res.ok) return false;
-            const rows = await res.json();
-            return !!(rows[0] && rows[0].permissions && rows[0].permissions.require_login);
-        } catch (e) { return false; }   // ถ้าตรวจสอบไม่ได้ ให้ดูได้ตามปกติเหมือนเดิม
-    }
-
-    async function saveRequireLogin(reportId, value) {
-        const cfg = getSupabaseConfig();
-        if (!cfg.isReady) return false;
-        try {
-            const res = await fetch(`${cfg.url}/rest/v1/me_app_users`, {
-                method: 'POST',
-                headers: sbAuthHeaders(cfg, { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
-                body: JSON.stringify({
-                    username: CFG_PREFIX + reportId,
-                    password: 'cfg',
-                    full_name: 'Share link setting',
-                    role: 'share_config',
-                    permissions: { report_id: reportId, require_login: !!value, updated_by: currentLoggedInUser?.username || '', updated_at: new Date().toISOString() }
-                })
-            });
-            return res.ok;
-        } catch (e) { return false; }
-    }
-
-    /* ---------- ไม่ให้แถวตั้งค่าไปปนในรายชื่อผู้ใช้ ---------- */
-    const prevFetchUsers = window.syncFetchAllUsers;
-    window.syncFetchAllUsers = async function () {
-        const list = await prevFetchUsers.apply(this, arguments);
-        const clean = (list || []).filter(u => u && !String(u.username).startsWith(CFG_PREFIX) && u.role !== 'share_config');
-        usersDirectoryCache = clean;
-        saveLocalUsersStore(clean);
-        return clean;
-    };
-
-    /* ---------- หน้าคลังข้อมูล: ปุ่มคัดลอกลิงก์เฉพาะ Admin + สวิตช์ต้อง Login ---------- */
-    function enhanceArchiveCards() {
-        const box = $('sb-archive-list-container');
-        if (!box) return;
-        box.querySelectorAll('button[onclick^="copySpecificReportUrl"]').forEach(btn => {
-            if (btn.dataset.shareEnhanced) return;
-            btn.dataset.shareEnhanced = '1';
-            const m = (btn.getAttribute('onclick') || '').match(/'([^']+)'/);
-            const id = m && m[1];
-            if (!isAdmin() || !id) { btn.remove(); return; }
-
-            const label = document.createElement('label');
-            label.className = 'inline-flex items-center gap-1.5 px-2.5 py-2 text-[11px] font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl cursor-pointer select-none';
-            label.title = 'เปิด = ผู้ที่เปิดลิงก์ต้อง Login ก่อนจึงจะดูได้ / ปิด = ดูได้เลยโดยไม่ต้อง Login';
-            label.innerHTML = `<input type="checkbox" class="rounded text-amber-600"><span>🔒 ต้อง Login ก่อนดู</span>`;
-            const chk = label.querySelector('input');
-            chk.checked = !!(shareCfgCache && shareCfgCache[id]);
-            chk.addEventListener('change', async () => {
-                const want = chk.checked;
-                chk.disabled = true;
-                const ok = await saveRequireLogin(id, want);
-                chk.disabled = false;
-                if (!ok) { chk.checked = !want; showToast('บันทึกการตั้งค่าไม่สำเร็จ ตรวจสอบการเชื่อมต่อ Supabase'); return; }
-                if (!shareCfgCache) shareCfgCache = {};
-                shareCfgCache[id] = want;
-                showToast(want ? 'ตั้งค่าแล้ว: ผู้เปิดลิงก์ต้อง Login ก่อนดูรายงานนี้' : 'ตั้งค่าแล้ว: เปิดดูได้โดยไม่ต้อง Login');
-                if (typeof window.logActivity === 'function') {
-                    window.logActivity('ADMIN_USER_UPDATE', `ตั้งค่าลิงก์รายงาน ${id}: ${want ? 'ต้อง Login ก่อนดู' : 'ดูได้โดยไม่ต้อง Login'}`);
-                }
-            });
-            btn.parentElement.insertBefore(label, btn);
+    function buildModal() {
+        if ($('um-confirm-delete-modal')) return;
+        const m = document.createElement('div');
+        m.id = 'um-confirm-delete-modal';
+        m.className = 'fixed inset-0 z-[90] hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print';
+        m.innerHTML = `
+            <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden p-5 space-y-4 text-xs">
+                <div class="flex items-start gap-3">
+                    <div class="p-2.5 bg-rose-100 text-rose-700 rounded-xl shrink-0 text-lg leading-none">🗑</div>
+                    <div class="space-y-1">
+                        <h4 class="font-bold text-slate-900 text-sm">ยืนยันการลบบัญชีผู้ใช้</h4>
+                        <p id="um-confirm-delete-desc" class="text-slate-600 leading-relaxed"></p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" id="um-confirm-delete-cancel" class="px-4 py-2 font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">ยกเลิก</button>
+                    <button type="button" id="um-confirm-delete-ok" class="px-4 py-2 font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm">ยืนยันลบถาวร</button>
+                </div>
+            </div>`;
+        document.body.appendChild(m);
+        $('um-confirm-delete-cancel').onclick = closeConfirm;
+        $('um-confirm-delete-ok').onclick = runConfirmedDelete;
+        m.addEventListener('click', (e) => { if (e.target === m) closeConfirm(); });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !m.classList.contains('hidden')) closeConfirm();
         });
     }
 
-    const prevRenderArchive = window.renderSupabaseArchiveList;
-    window.renderSupabaseArchiveList = function () {
-        const r = prevRenderArchive.apply(this, arguments);
-        if (isAdmin() && shareCfgCache === null) {
-            fetchAllShareCfg().then(m => { shareCfgCache = m; enhanceArchiveCards(); });
-        } else {
-            enhanceArchiveCards();
+    function closeConfirm() {
+        pendingDeleteUsername = null;
+        $('um-confirm-delete-modal')?.classList.add('hidden');
+    }
+
+    async function runConfirmedDelete() {
+        const username = pendingDeleteUsername;
+        const btn = $('um-confirm-delete-ok');
+        if (!username) return closeConfirm();
+        if (btn) btn.disabled = true;
+        try {
+            closeConfirm();
+            await doDeleteUser(username);
+        } finally {
+            if (btn) btn.disabled = false;
         }
-        return r;
-    };
-    const prevFetchArchive = window.fetchSupabaseArchiveList;
-    window.fetchSupabaseArchiveList = function () {
-        shareCfgCache = null;   // โหลดค่าล่าสุดทุกครั้งที่รีเฟรชรายการ
-        return prevFetchArchive.apply(this, arguments);
-    };
+    }
 
-    // กันกรณีเรียกฟังก์ชันคัดลอกลิงก์ตรงๆ โดยไม่ใช่ Admin
-    const prevCopyLink = window.copySpecificReportUrl;
-    window.copySpecificReportUrl = function () {
-        if (!isAdmin()) { showToast('เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่แชร์ลิงก์ได้'); return; }
-        return prevCopyLink.apply(this, arguments);
-    };
-
-    /* ---------- เปิดลิงก์ ?view=...: ถ้า Admin ตั้งให้ต้อง Login ให้ขึ้นหน้า Login ก่อน ---------- */
-    const origLoadShared = window.loadSharedReportFromSupabase;
-    window.loadSharedReportFromSupabase = async function (reportId) {
-        const args = arguments;
-        if (await getRequireLogin(reportId) && !isLoggedIn()) {
-            pendingSharedId = reportId;
-            const root = document.documentElement;
-            root.classList.remove('viewer-mode', 'viewer-loading');   // ให้หน้า Login แสดงได้
-            showAuthGateScreen();
-            let note = $('share-login-notice');
-            if (!note) {
-                note = document.createElement('div');
-                note.id = 'share-login-notice';
-                note.className = 'mx-6 mt-4 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-semibold text-xs';
-                note.textContent = '🔒 รายงานนี้ผู้ดูแลระบบกำหนดให้เข้าสู่ระบบก่อนจึงจะเปิดดูได้ กรุณา Login หรือสมัครสมาชิก';
-                const form = $('auth-login-form');
-                form.parentElement.insertBefore(note, form);
-            }
-            note.classList.remove('hidden');
-            showToast('รายงานนี้ต้องเข้าสู่ระบบก่อนเปิดดู');
+    // ตรรกะลบจริง (เหมือนเดิมทุกประการ)
+    async function doDeleteUser(username) {
+        if (username === 'admin') return;
+        const cfg = getSupabaseConfig();
+        let remoteOk = true;
+        if (cfg.isReady) {
+            try {
+                const res = await fetch(`${cfg.url}/rest/v1/me_app_users?username=eq.${encodeURIComponent(username)}`, {
+                    method: 'DELETE',
+                    headers: sbAuthHeaders(cfg, { 'Prefer': 'return=representation' })
+                });
+                if (!res.ok) remoteOk = false;
+                else {
+                    const deleted = await res.json();
+                    if (!Array.isArray(deleted) || deleted.length === 0) remoteOk = false;
+                }
+            } catch (e) { remoteOk = false; }
+        }
+        if (!remoteOk) {
+            showToast('ลบบน Supabase ไม่สำเร็จ (ยังไม่มีสิทธิ์ DELETE) บัญชีจึงยังไม่ถูกลบ');
             return;
         }
-        return origLoadShared.apply(this, args);
-    };
-
-    // เมื่อ Login สำเร็จ (หน้า Login ถูกปิด) ให้เปิดรายงานที่ค้างไว้ต่อทันที
-    const prevHideGate = window.hideAuthGateScreen;
-    window.hideAuthGateScreen = function () {
-        const r = prevHideGate.apply(this, arguments);
-        if (pendingSharedId && isLoggedIn()) {
-            const id = pendingSharedId;
-            pendingSharedId = null;
-            $('share-login-notice')?.classList.add('hidden');
-            setTimeout(() => {
-                document.documentElement.classList.add('viewer-mode', 'viewer-loading');
-                origLoadShared(id);
-            }, 50);
+        usersDirectoryCache = usersDirectoryCache.filter(u => u.username !== username);
+        saveLocalUsersStore(usersDirectoryCache);
+        renderUserManagementTable();
+        showToast(`ลบบัญชีผู้ใช้ ${username} เรียบร้อยแล้ว`);
+        if (typeof window.logActivity === 'function') {
+            window.logActivity('ADMIN_USER_UPDATE', `ลบบัญชีผู้ใช้: ${username}`);
         }
-        return r;
+    }
+
+    // แทนที่ฟังก์ชันที่ปุ่ม "ลบผู้ใช้" เรียกใช้ → เปิดหน้าต่างถามก่อน
+    window.adminDeleteUser = function (username) {
+        if (!currentLoggedInUser || currentLoggedInUser.role !== 'admin') {
+            showToast('เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่ลบผู้ใช้ได้');
+            return;
+        }
+        if (username === 'admin') return;
+        const u = (usersDirectoryCache || []).find(x => x.username === username);
+        buildModal();
+        pendingDeleteUsername = username;
+        const name = u ? (u.full_name || u.username) : username;
+        $('um-confirm-delete-desc').innerHTML =
+            `ต้องการลบบัญชี <strong class="text-slate-900">"${esc(name)}"</strong> (<span class="font-mono">@${esc(username)}</span>) ออกจากระบบถาวรหรือไม่?<br>` +
+            `<span class="text-rose-600">ลบแล้วกู้คืนไม่ได้ และผู้ใช้นี้จะเข้าสู่ระบบไม่ได้อีก</span>`;
+        $('um-confirm-delete-modal').classList.remove('hidden');
     };
 })();
 </script>
+<iframe id="hidden-print-frame" style="position: fixed; right: 0px; bottom: 0px; width: 0px; height: 0px; border: 0px;"></iframe>
 </body></html>
+
